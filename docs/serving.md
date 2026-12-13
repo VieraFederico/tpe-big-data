@@ -201,6 +201,18 @@ Logs de cada comando, en `evidence/logs/`:
 
 El código no escribe el token en la evidencia ni en los logs.
 
+### Evidencia de la entrega final
+
+La carga de las siete tablas y las cinco consultas salen de la corrida de `./infra/run.sh evidence` contra AstraDB del 2026-12-13 (`run_id` `20261213T004118Z-8014c7`). Las siete tablas quedaron con las mismas rows que Gold, sin rows fallidas, y siguen iguales después de recargar ([`idempotencia.md`](../evidence/entrega-final/idempotencia.md)). Parámetros, rows, tiempos y cómo leer cada resultado: [`evidence/entrega-final/README.md`](../evidence/entrega-final/README.md#consultas).
+
+| Consulta | Rows | Tiempo | Evidencia |
+| :--- | ---: | ---: | :--- |
+| 1. Uso diario por rango | 59 | 0.441s | [`q1_daily_usage_by_range.txt`](../evidence/entrega-final/queries/q1_daily_usage_by_range.txt) |
+| 2. Top-N de 14 días | 5 | 0.426s | [`q2_top_services_14d.txt`](../evidence/entrega-final/queries/q2_top_services_14d.txt) |
+| 3. Tickets críticos, 30 días | 15 | 0.184s | [`q3_critical_tickets_30d.txt`](../evidence/entrega-final/queries/q3_critical_tickets_30d.txt) |
+| 4. Revenue mensual en USD | 3 | 0.19s | [`q4_revenue_by_month.txt`](../evidence/entrega-final/queries/q4_revenue_by_month.txt) |
+| 5. Tokens GenAI por día | 12 | 0.18s | [`q5_genai_tokens_by_day.txt`](../evidence/entrega-final/queries/q5_genai_tokens_by_day.txt) |
+
 ### Evidencia de la entrega 2
 
 La carga y las consultas 1 y 2 de la entrega salen de la corrida de `./infra/run.sh evidence` contra AstraDB del 2026-11-16. El índice de los archivos está en [`evidence/entrega-2/README.md`](../evidence/entrega-2/README.md). Antes, el 2026-11-14, se había hecho una carga a mano con la secuencia de [Cargar y consultar en AstraDB](#cargar-y-consultar-en-astradb) ([log](../evidence/logs/pipeline_20261114T221819Z-ad1d25.log)), con las mismas rows por tabla.

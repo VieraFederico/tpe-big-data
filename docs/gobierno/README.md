@@ -58,7 +58,7 @@ Roles de la Tabla 10 del informe. Cada rol responde por el código, las reglas y
 | `bronze/usage_events`, `quarantine/bronze/usage_events`, `checkpoints/` | Ingesta streaming |
 | `silver/`, `quarantine/silver/`, `_manifests/silver.json`, reglas de calidad, diccionario y linaje | Calidad, Silver y gobierno |
 | `gold/`, `_manifests/gold.json`, gate de reconciliation, analítica, tablas de Cassandra y consultas | Gold, serving y analítica |
-| `DECISIONS.md`, diagramas, README y `evidence/entrega-2/` | Arquitectura y coordinación |
+| `DECISIONS.md`, diagramas, README y `evidence/entrega-final/` | Arquitectura y coordinación |
 
 ## Acceso y secretos
 
@@ -77,7 +77,7 @@ Secretos:
 
 - Los únicos secretos son `ASTRA_DB_APPLICATION_TOKEN` y `ASTRA_DB_API_ENDPOINT`. Van en `config/.env` o, en Colab, en Colab Secrets. `config/.env` y `secrets/` (donde se descarga el secure connect bundle) están en `.gitignore`.
 - El token se genera desde la consola de Astra y lo maneja solo quien corre contra Astra; no está en ningún archivo versionado ni en los logs.
-- Al copiar logs a `evidence/entrega-2/logs/`, [`src/evidence/collect.py`](../../src/evidence/collect.py) reemplaza tokens, nombres de bundle y rutas con nombres de usuario. Las rutas del lake en la evidencia son relativas a `DATALAKE_PATH`.
+- Al copiar logs a `evidence/entrega-final/logs/`, [`src/evidence/collect.py`](../../src/evidence/collect.py) reemplaza tokens, nombres de bundle y rutas con nombres de usuario. Las rutas del lake en la evidencia son relativas a `DATALAKE_PATH`.
 - Los logs originales de `evidence/logs/` se versionan sin ese reemplazo, y el de una corrida que descargó el bundle tiene el nombre del archivo. Antes de commitear evidencia nueva, este comando no tiene que devolver nada:
 
   ```bash

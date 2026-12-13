@@ -1,5 +1,7 @@
 # Evidencia de la entrega 2
 
+Esta carpeta queda como se entregó el 2026-11-16 y ya no se regenera: `./infra/run.sh evidence` ahora escribe en [`entrega-final/`](../entrega-final/README.md).
+
 Todo lo de esta carpeta sale de una sola corrida de `./infra/run.sh evidence`: borra el lake, corre el pipeline completo, el check de MapReduce, las consultas 1 y 2 y el chequeo de idempotencia, y copia acá conteos, tamaños, schemas, calidad, analítica y logs. Las rutas del lake son relativas a `DATALAKE_PATH` y los logs se copian sin tokens, nombres de bundle ni rutas con usuarios.
 
 ## Corrida

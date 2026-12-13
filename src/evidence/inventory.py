@@ -9,7 +9,7 @@ from src.common.lake import dataset_path, read_dataset
 from src.config import Settings, Zone
 
 # Carpeta de la evidencia de la entrega, dentro de EVIDENCE_PATH.
-DELIVERY_DIR = "entrega-2"
+DELIVERY_DIR = "entrega-final"
 # Zonas con un dataset por carpeta.
 DATA_ZONES: tuple[Zone, ...] = (Zone.BRONZE, Zone.SILVER, Zone.GOLD)
 # La cuarentena se separa por capa: quarantine/<capa>/<dataset>/.

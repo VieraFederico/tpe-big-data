@@ -42,7 +42,7 @@ Desde la raíz del repo, con `infra/run.sh` (Linux, Mac, Git Bash) o `infra/run.
 ./infra/run.sh check                             # prueba la conexión a Cassandra/AstraDB
 ./infra/run.sh query src/serving/cql/queries/<consulta>.cql -p org_id=org_001   # consulta + evidencia
 ./infra/run.sh queries                           # consultas 1 y 2 con parámetros desde Gold (evidence/local/)
-./infra/run.sh queries evidence/entrega-2/queries  # lo mismo, guardando en otra carpeta
+./infra/run.sh queries evidence/entrega-final/queries  # lo mismo, guardando en otra carpeta
 ./infra/run.sh mapreduce-check                   # mart diario con MapReduce vs. DataFrames
 ./infra/run.sh idempotence                       # conteos, segunda corrida completa y comparación
 ./infra/run.sh evidence                          # toda la evidencia de la entrega (borra el lake)
@@ -66,8 +66,8 @@ Si `SERVING_TARGET=local`, los comandos que usan Cassandra (`check`, `query`, `q
 | :--- | :--- | :--- |
 | `queries [carpeta]` | Calcula org y fechas con `src.serving.evidence_params` y corre las consultas 1 y 2. Sale con 1 si Gold no tiene datos del 2025-08-31. | `q1_daily_usage_by_range` y `q2_top_services_14d` (`.txt` y `.csv`) en la carpeta, por defecto `evidence/local/` (ignorada por git). |
 | `mapreduce-check` | Corre el mart diario con MapReduce y con DataFrames sobre `silver/usage_events` y los compara. | `evidence/analytics/<run_id>/mapreduce_check.txt`. |
-| `idempotence` | Cuenta las rows de cada dataset del lake y de cada tabla de Cassandra (por partition), corre el pipeline completo otra vez y vuelve a contar. Sale con 1 si algún conteo cambió. | `evidence/entrega-2/idempotencia.csv` y `idempotencia.md`. |
-| `evidence` | `clean` → `run` → `mapreduce-check` → `queries evidence/entrega-2/queries` → `idempotence` → copia de la evidencia. Se corta en el primer error. **Borra el lake.** | Todo [`evidence/entrega-2/`](../evidence/entrega-2/README.md). |
+| `idempotence` | Cuenta las rows de cada dataset del lake y de cada tabla de Cassandra (por partition), corre el pipeline completo otra vez y vuelve a contar. Sale con 1 si algún conteo cambió. | `evidence/entrega-final/idempotencia.csv` y `idempotencia.md`. |
+| `evidence` | `clean` → `run` → `mapreduce-check` → `queries evidence/entrega-final/queries` → `idempotence` → copia de la evidencia. Se corta en el primer error. **Borra el lake.** | Todo [`evidence/entrega-final/`](../evidence/entrega-final/README.md). |
 
 Si PowerShell bloquea el script por la política de ejecución: `powershell -ExecutionPolicy Bypass -File .\infra\run.ps1 <comando>`.
 

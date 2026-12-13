@@ -20,8 +20,8 @@ Uso: ./infra/run.sh <comando> [args]
   queries [carpeta]        Corre las consultas 1 a 5 con parámetros calculados desde Gold
                            y guarda la evidencia (default: evidence/local)
   idempotence              Cuenta filas del lake y del serving, vuelve a correr el pipeline
-                           y compara (evidence/entrega-2/idempotencia.csv y .md)
-  evidence                 Regenera toda la evidencia de la entrega en evidence/entrega-2:
+                           y compara (evidence/entrega-final/idempotencia.csv y .md)
+  evidence                 Regenera toda la evidencia de la entrega en evidence/entrega-final:
                            clean, run, mapreduce-check, queries, idempotence (borra el lake)
   test [args]            Corre los tests (pytest)
   lint                     Chequea estilo y tipos (ruff check, ruff format --check, mypy)
@@ -96,10 +96,10 @@ case "$command" in
     bash "$self" clean
     bash "$self" run
     bash "$self" mapreduce-check
-    bash "$self" queries evidence/entrega-2/queries
+    bash "$self" queries evidence/entrega-final/queries
     bash "$self" idempotence
     pipeline python -m src.evidence.collect
-    echo "Evidencia lista en evidence/entrega-2/"
+    echo "Evidencia lista en evidence/entrega-final/"
     ;;
   test)
     pipeline python -m pytest tests "$@"

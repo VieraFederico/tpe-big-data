@@ -22,8 +22,8 @@ Uso: .\infra\run.ps1 <comando> [args]
   queries [carpeta]        Corre las consultas 1 a 5 con parámetros calculados desde Gold
                            y guarda la evidencia (default: evidence/local)
   idempotence              Cuenta filas del lake y del serving, vuelve a correr el pipeline
-                           y compara (evidence/entrega-2/idempotencia.csv y .md)
-  evidence                 Regenera toda la evidencia de la entrega en evidence/entrega-2:
+                           y compara (evidence/entrega-final/idempotencia.csv y .md)
+  evidence                 Regenera toda la evidencia de la entrega en evidence/entrega-final:
                            clean, run, mapreduce-check, queries, idempotence (borra el lake)
   test [args]            Corre los tests (pytest)
   lint                     Chequea estilo y tipos (ruff check, ruff format --check, mypy)
@@ -102,10 +102,10 @@ switch ($Command) {
         Invoke-Self clean
         Invoke-Self run
         Invoke-Self mapreduce-check
-        Invoke-Self queries evidence/entrega-2/queries
+        Invoke-Self queries evidence/entrega-final/queries
         Invoke-Self idempotence
         Invoke-Pipeline python -m src.evidence.collect
-        Write-Host "Evidencia lista en evidence/entrega-2/"
+        Write-Host "Evidencia lista en evidence/entrega-final/"
     }
     "test" { Invoke-Pipeline python -m pytest tests @Rest }
     "lint" { Invoke-Pipeline sh -c "ruff check . && ruff format --check . && mypy" }

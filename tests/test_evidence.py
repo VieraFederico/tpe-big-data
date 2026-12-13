@@ -12,6 +12,7 @@ from src.evidence import collect as collect_module
 from src.evidence import idempotence
 from src.evidence.collect import collect, sanitize, storage_rows
 from src.evidence.idempotence import compare_counts, count_lake, exit_code
+from src.evidence.inventory import DELIVERY_DIR
 
 USERS_SCHEMA = "user_id string, org_id string, ingest_date date"
 EVENTS_SCHEMA = "event_id string, org_id string, event_date date"
@@ -159,7 +160,7 @@ def test_collect_junta_la_evidencia_de_la_ultima_corrida(spark, lake, tmp_path):
     (evidence / "logs" / "pipeline_20261115T000000Z-bbbbbb.log").write_text(
         "token AstraCS:abc:123 bundle /app/secrets/secure-connect-db.zip en /home/ana/lake\n"
     )
-    output = evidence / "entrega-2"
+    output = evidence / DELIVERY_DIR
 
     run_id = collect(spark, lake, output)
 
@@ -191,7 +192,7 @@ def test_collect_junta_la_evidencia_de_la_ultima_corrida(spark, lake, tmp_path):
 
 def test_collect_sin_manifiesto_de_gold_falla(spark, lake, tmp_path):
     with pytest.raises(FileNotFoundError, match="gold.json"):
-        collect(spark, lake, tmp_path / "entrega-2")
+        collect(spark, lake, tmp_path / DELIVERY_DIR)
 
 
 def test_sanitize_saca_tokens_bundles_y_usuarios():

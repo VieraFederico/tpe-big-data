@@ -1,0 +1,26 @@
+Consulta:   q4_revenue_by_month
+Ejecutada:  2026-12-13T00:41:17+00:00
+Destino:    astra / keyspace cloud_analytics
+Parámetros: {'org_id': 'org_chj755nf', 'from_month': '2025-06-01', 'to_month': '2025-08-01'}
+Filas:      3
+Tiempo:     0.19s
+
+CQL:
+-- Consulta 4: revenue mensual de una organización con créditos e impuestos, en USD.
+-- Lee una sola partición (org_id); el rango va sobre la columna de clustering month.
+-- Uso: ./infra/run.sh query src/serving/cql/queries/q4_revenue_by_month.cql
+--        -p org_id=org_xxx -p from_month=2025-06-01 -p to_month=2025-08-01
+SELECT month, currency, exchange_rate_to_usd, subtotal_usd, credits_usd, taxes_usd,
+       revenue_usd, invoice_count, fx_flagged_invoices
+FROM revenue_by_org_month
+WHERE org_id = %(org_id)s
+  AND month >= %(from_month)s
+  AND month <= %(to_month)s
+ORDER BY month DESC;
+
+Resultado:
+month      | currency | exchange_rate_to_usd | subtotal_usd | credits_usd | taxes_usd           | revenue_usd       | invoice_count | fx_flagged_invoices
+-----------+----------+----------------------+--------------+-------------+---------------------+-------------------+---------------+--------------------
+2025-08-01 | ARS      | 0.00148              | 2.3458444    | 0.0         | 0.49263280000000004 | 2.8384772         | 1             | 0                  
+2025-07-01 | USD      | 1.04053              | 500.6822254  | 4.1100935   | 105.1455565         | 601.7176883999999 | 1             | 1                  
+2025-06-01 | USD      | 1.0532               | 722.895416   | 0.0         | 151.80824799999996  | 874.7036639999999 | 1             | 1                  

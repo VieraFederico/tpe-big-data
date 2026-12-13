@@ -29,6 +29,7 @@ from src.common.spark import get_spark
 from src.config import Settings, Zone, load_env_file, load_settings, new_run_id
 from src.evidence.inventory import DELIVERY_DIR, LakeDataset, lake_datasets, read_if_present
 from src.evidence.queries import QUERIES_DIR
+from src.gold.domain_marts import TICKETS_BY_SEVERITY_DATE
 from src.gold.marts import AS_OF_DATE, TOP_SERVICES_BY_ORG_14D
 from src.pipeline import STEPS, run_steps
 from src.serving.cassandra_client import read_cql_statements, session_scope
@@ -46,6 +47,7 @@ ORG_ID = "org_id"
 # Columnas de la partición de cada tabla de Cassandra; por defecto, solo org_id.
 SERVING_PARTITION_COLUMNS: dict[str, tuple[str, ...]] = {
     TOP_SERVICES_BY_ORG_14D: (ORG_ID, AS_OF_DATE),
+    TICKETS_BY_SEVERITY_DATE: ("severity",),
 }
 
 

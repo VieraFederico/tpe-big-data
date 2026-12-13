@@ -19,6 +19,12 @@ from src.common.manifests import write_manifest
 from src.config import Settings, Zone
 from src.gold.anomalies import COST_ANOMALY_MART
 from src.gold.build import MART_SCHEMAS, STEP_NAME
+from src.gold.domain_marts import (
+    GENAI_TOKENS_BY_ORG_DATE,
+    REVENUE_BY_ORG_MONTH,
+    TICKETS_BY_ORG_DATE,
+    TICKETS_BY_SEVERITY_DATE,
+)
 from src.gold.marts import ORG_DAILY_USAGE_BY_SERVICE, TOP_SERVICES_BY_ORG_14D
 from src.serving import cassandra_writer
 from src.serving.cassandra_client import get_session
@@ -31,8 +37,20 @@ QUERY_DIR = SCHEMA_DIR.parent / "queries"
 DAILY = ORG_DAILY_USAGE_BY_SERVICE
 TOP = TOP_SERVICES_BY_ORG_14D
 ANOMALIES = COST_ANOMALY_MART
+REVENUE = REVENUE_BY_ORG_MONTH
+ORG_TICKETS = TICKETS_BY_ORG_DATE
+SEVERITY_TICKETS = TICKETS_BY_SEVERITY_DATE
+GENAI = GENAI_TOKENS_BY_ORG_DATE
 # Gold particiona por fecha: así se lee de vuelta igual que el mart real.
-PARTITION_BY = {DAILY: ("usage_date",), TOP: ("as_of_date",), ANOMALIES: ("usage_date",)}
+PARTITION_BY = {
+    DAILY: ("usage_date",),
+    TOP: ("as_of_date",),
+    ANOMALIES: ("usage_date",),
+    REVENUE: ("month",),
+    ORG_TICKETS: ("ticket_date",),
+    SEVERITY_TICKETS: ("ticket_date",),
+    GENAI: ("usage_date",),
+}
 RUN_ID = "run_test"
 AS_OF = date(2025, 8, 31)
 FROM_DATE = date(2025, 8, 18)
@@ -50,6 +68,42 @@ Q1_COLUMNS = [
 ]
 Q2_COLUMNS = ["rank", "service", "cost_14d_usd", "requests_14d", "window_start_date"]
 ANOMALY_COLUMNS = ["usage_date", "service", "daily_cost_usd", "threshold_usd", "anomaly_score"]
+Q3_COLUMNS = [
+    "ticket_date",
+    "tickets",
+    "sla_breached_tickets",
+    "sla_breach_rate",
+    "open_tickets",
+    "avg_csat",
+    "orgs",
+]
+Q4_COLUMNS = [
+    "month",
+    "currency",
+    "exchange_rate_to_usd",
+    "subtotal_usd",
+    "credits_usd",
+    "taxes_usd",
+    "revenue_usd",
+    "invoice_count",
+    "fx_flagged_invoices",
+]
+Q5_COLUMNS = [
+    "usage_date",
+    "genai_tokens",
+    "genai_cost_usd",
+    "cost_per_1k_tokens_usd",
+    "genai_events",
+    "token_events",
+]
+ORG_TICKET_COLUMNS = [
+    "ticket_date",
+    "severity",
+    "tickets",
+    "sla_breached_tickets",
+    "sla_breach_rate",
+    "avg_csat",
+]
 
 
 def _daily_row(org_id, service, usage_date, cost):
@@ -104,6 +158,38 @@ def _anomaly_rows(org_id, days, services, first_cost):
 
 def _days(last_day, count):
     return [last_day - timedelta(days=offset) for offset in range(count)]
+
+
+def _months(last_month, count):
+    return [date(last_month.year, last_month.month - offset, 1) for offset in range(count)]
+
+
+def _revenue_row(org_id, month, revenue):
+    return (
+        org_id,
+        month,
+        1,
+        "EUR",
+        1.1,
+        revenue,
+        revenue / 10,
+        revenue / 5,
+        revenue * 1.1,
+        0,
+        RUN_ID,
+    )
+
+
+def _org_ticket_row(org_id, ticket_date, severity, tickets):
+    return (org_id, ticket_date, severity, tickets, 1, 1 / tickets, 0, 4.5, tickets, RUN_ID)
+
+
+def _severity_ticket_row(severity, ticket_date, tickets):
+    return (severity, ticket_date, tickets, 1, 1 / tickets, 1, 3.5, tickets, 2, RUN_ID)
+
+
+def _genai_row(org_id, usage_date, tokens):
+    return (org_id, usage_date, tokens, tokens / 500, 4, 3, 2.0, RUN_ID)
 
 
 def _records(mart, rows):
@@ -177,11 +263,26 @@ LOAD_GOLD = {
     DAILY: _daily_rows(LOAD_ORG, _days(AS_OF, 5), ["service_a", "service_b"], 1.25),
     TOP: _top_rows(LOAD_ORG, AS_OF, [f"service_{rank:02d}" for rank in range(1, 11)], 100.5),
     ANOMALIES: _anomaly_rows(LOAD_ORG, _days(AS_OF, 5), ["service_a", "service_b"], 50.75),
+    REVENUE: [
+        _revenue_row(LOAD_ORG, month, 100.0 + index)
+        for index, month in enumerate(_months(date(2025, 10, 1), 10))
+    ],
+    ORG_TICKETS: [
+        _org_ticket_row(LOAD_ORG, day, severity, 2)
+        for day in _days(AS_OF, 5)
+        for severity in ("critical", "low")
+    ],
+    SEVERITY_TICKETS: [_severity_ticket_row("critical", day, 3) for day in _days(AS_OF, 10)],
+    GENAI: [_genai_row(LOAD_ORG, day, 1000 + index) for index, day in enumerate(_days(AS_OF, 10))],
 }
 LOAD_PARTITION = {
     DAILY: {"org_id": LOAD_ORG},
     TOP: {"org_id": LOAD_ORG, "as_of_date": AS_OF.isoformat()},
     ANOMALIES: {"org_id": LOAD_ORG},
+    REVENUE: {"org_id": LOAD_ORG},
+    ORG_TICKETS: {"org_id": LOAD_ORG},
+    SEVERITY_TICKETS: {"severity": "critical"},
+    GENAI: {"org_id": LOAD_ORG},
 }
 
 
@@ -250,6 +351,32 @@ QUERY_GOLD = {
         _anomaly_row("org_a", "compute", date(2025, 8, 25), 42.0),
         _anomaly_row("org_b", "compute", date(2025, 8, 25), 43.0),
     ],
+    # org_a de abril a agosto: tres meses en el rango de la consulta 4.
+    REVENUE: [
+        *[
+            _revenue_row("org_a", month, 1000.0 + index)
+            for index, month in enumerate(_months(date(2025, 8, 1), 5))
+        ],
+        _revenue_row("org_b", date(2025, 7, 1), 5000.0),
+    ],
+    # org_a 20 días en dos severidades: 28 filas del 18 al 31.
+    ORG_TICKETS: [
+        *[
+            _org_ticket_row("org_a", day, severity, 2)
+            for day in _days(AS_OF, 20)
+            for severity in ("critical", "low")
+        ],
+        _org_ticket_row("org_b", AS_OF, "critical", 9),
+    ],
+    # critical 35 días: 30 en la ventana; low no tiene que aparecer.
+    SEVERITY_TICKETS: [
+        *[_severity_ticket_row("critical", day, 3) for day in _days(AS_OF, 35)],
+        _severity_ticket_row("low", AS_OF, 7),
+    ],
+    GENAI: [
+        *[_genai_row("org_a", day, 2000 + index) for index, day in enumerate(_days(AS_OF, 22))],
+        _genai_row("org_b", AS_OF, 99),
+    ],
 }
 
 
@@ -306,3 +433,70 @@ def test_anomalias_de_la_org_devuelve_solo_las_del_rango(query_session):
     assert result.columns == ANOMALY_COLUMNS
     assert result.total_rows == 2
     assert _result_rows(result) == _project(expected, ANOMALY_COLUMNS)
+
+
+def _filtered(mart, keep):
+    return [record for record in _records(mart, QUERY_GOLD[mart]) if keep(record)]
+
+
+def test_consulta_3_devuelve_los_tickets_criticos_de_los_ultimos_30_dias(query_session):
+    params = {"severity": "critical", "since_date": "2025-08-02", "to_date": "2025-08-31"}
+
+    result = _query(query_session, "q3_critical_tickets_30d", params)
+
+    expected = _filtered(
+        SEVERITY_TICKETS,
+        lambda record: record["severity"] == "critical"
+        and date(2025, 8, 2) <= record["ticket_date"] <= AS_OF,
+    )
+    expected.sort(key=lambda record: record["ticket_date"], reverse=True)
+    assert result.columns == Q3_COLUMNS
+    assert result.total_rows == 30
+    assert _result_rows(result) == _project(expected, Q3_COLUMNS)
+
+
+def test_consulta_4_devuelve_el_revenue_mensual_de_la_org(query_session):
+    params = {"org_id": "org_a", "from_month": "2025-06-01", "to_month": "2025-08-01"}
+
+    result = _query(query_session, "q4_revenue_by_month", params)
+
+    expected = _filtered(
+        REVENUE,
+        lambda record: record["org_id"] == "org_a"
+        and date(2025, 6, 1) <= record["month"] <= date(2025, 8, 1),
+    )
+    expected.sort(key=lambda record: record["month"], reverse=True)
+    assert result.columns == Q4_COLUMNS
+    assert [row[0] for row in _result_rows(result)] == [
+        date(2025, 8, 1),
+        date(2025, 7, 1),
+        date(2025, 6, 1),
+    ]
+    assert _result_rows(result) == _project(expected, Q4_COLUMNS)
+
+
+def test_consulta_5_devuelve_tokens_y_costo_genai_por_dia(query_session):
+    result = _query(query_session, "q5_genai_tokens_by_day", RANGE_PARAMS)
+
+    expected = _filtered(
+        GENAI,
+        lambda record: record["org_id"] == "org_a" and FROM_DATE <= record["usage_date"] <= AS_OF,
+    )
+    expected.sort(key=lambda record: record["usage_date"], reverse=True)
+    assert result.columns == Q5_COLUMNS
+    assert result.total_rows == 14
+    assert _result_rows(result) == _project(expected, Q5_COLUMNS)
+
+
+def test_tickets_de_la_org_devuelve_dias_y_severidades_del_rango(query_session):
+    result = _query(query_session, "q_tickets_by_org", RANGE_PARAMS)
+
+    expected = _filtered(
+        ORG_TICKETS,
+        lambda record: record["org_id"] == "org_a" and FROM_DATE <= record["ticket_date"] <= AS_OF,
+    )
+    expected.sort(key=lambda record: record["severity"])
+    expected.sort(key=lambda record: record["ticket_date"], reverse=True)
+    assert result.columns == ORG_TICKET_COLUMNS
+    assert result.total_rows == 28
+    assert _result_rows(result) == _project(expected, ORG_TICKET_COLUMNS)

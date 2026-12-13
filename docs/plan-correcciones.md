@@ -37,5 +37,5 @@ Una row por dimensión de la rúbrica de la entrega 1. La nota más baja fue Ing
 | `cost_anomaly_mart` usaba la columna `date`. | Se llama `usage_date`, como pide la convención de nombres. | baja | Gold, serving y analítica | 2026-11-16 | D-03 | hecho |
 | La consulta 2 salía de `org_daily_usage_by_service`. | Mart propio `top_services_by_org_14d` para todas las fechas de corte. | alta | Gold, serving y analítica | 2026-11-16 | D-02, D-07 | hecho |
 | MapReduce era la lógica del mart diario. | Se implementó como referencia; el pipeline usa DataFrames. | media | Gold, serving y analítica | 2026-11-16 | D-05 | hecho |
-| Marts `revenue_by_org_month`, `tickets_by_org_date`, `genai_tokens_by_org_date` y consultas 3 a 5. | Pasan a la entrega final. | alta | Gold, serving y analítica | 2026-12-07 | [backlog](backlog.md) | backlog |
+| Marts `revenue_by_org_month`, `tickets_by_org_date`, `genai_tokens_by_org_date` y consultas 3 a 5. | Implementados, más `tickets_by_severity_date` para la consulta 3. | alta | Gold, serving y analítica | 2026-12-07 | D-26 a D-28, [serving.md](serving.md#diseño-query-first) | hecho |
 | Retención por zona (Tabla 8). | Documentada; nada se borra automáticamente. La retención automática queda como deseable. | baja | Arquitectura y coordinación | 2026-12-07 | [data-lake.md](data-lake.md#retención), D-25 | backlog |

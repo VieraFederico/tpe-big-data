@@ -244,7 +244,7 @@ Los escriben `bronze_batch` y `silver` al terminar; los lee el gate de Gold. Los
 
 ## Gold
 
-Lo escribe el step `gold` ([`src/gold/build.py`](../src/gold/build.py)) a partir de `silver/usage_events`, solo si el gate de reconciliation pasa (ver [`DECISIONS.md`](../DECISIONS.md), D-01). Los tres marts son parquet particionado por fecha y se recalculan completos en cada corrida: el overwrite borra todas las partitions viejas, así que no quedan fechas de corridas anteriores. Cada row lleva el `run_id` de la corrida que la escribió.
+Lo escribe el step `gold` ([`src/gold/build.py`](../src/gold/build.py)) a partir de `silver/usage_events`, `silver/billing_monthly` y `silver/support_tickets`, solo si el gate de reconciliation pasa (ver [`DECISIONS.md`](../DECISIONS.md), D-01). Los siete marts son parquet particionado por fecha (o por mes) y se recalculan completos en cada corrida: el overwrite borra todas las partitions viejas, así que no quedan fechas de corridas anteriores. Cada row lleva el `run_id` de la corrida que la escribió.
 
 ### `gold/org_daily_usage_by_service`
 
@@ -301,6 +301,73 @@ Días con un cost anormalmente alto. Grain: una row por `(org_id, usage_date, se
 
 Si en una corrida no hay ninguna anomalía, la carpeta queda solo con `_SUCCESS` y Spark no la puede leer (no tiene de dónde sacar el schema). En ese caso `_manifests/gold.json` dice 0 rows.
 
+### `gold/revenue_by_org_month`
+
+Revenue mensual en USD por organización. Grain: una row por `(org_id, month)` con al menos una factura. Partition: `month`. Sale de `silver/billing_monthly` (D-26).
+
+| Columna | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `org_id` | string | Organización. |
+| `month` | date | Primer día del mes facturado. |
+| `invoice_count` | int | Facturas del mes. |
+| `currency` | string | Monedas de las facturas, ordenadas y separadas por coma (`EUR,USD` si hay más de una). |
+| `exchange_rate_to_usd` | double | Tipo de cambio efectivo: `Σ(total local × tipo de cambio) / Σ(total local)`; null si el mes mezcla monedas. |
+| `subtotal_usd` | double | Suma de `subtotal × exchange_rate_to_usd`. |
+| `credits_usd` | double | Suma de `credits × exchange_rate_to_usd` (créditos null pasados a 0 en Silver). |
+| `taxes_usd` | double | Suma de `taxes × exchange_rate_to_usd`. |
+| `revenue_usd` | double | Suma de `revenue_usd` de Silver: `subtotal_usd − credits_usd + taxes_usd`. |
+| `fx_flagged_invoices` | int | Facturas con el flag `FX_USD_NOT_ONE` (D-17). |
+| `run_id` | string | Corrida que escribió la row. |
+
+### `gold/tickets_by_org_date`
+
+Tickets de soporte por organización, día de alta y severidad. Grain: una row por `(org_id, ticket_date, severity)` con al menos un ticket. Partition: `ticket_date`. Sale de `silver/support_tickets` (D-26).
+
+| Columna | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `org_id` | string | Organización. |
+| `ticket_date` | date | Día de alta del ticket (`created_at`). |
+| `severity` | string | `low`, `medium`, `high` o `critical`. |
+| `tickets` | int | Tickets abiertos ese día. |
+| `sla_breached_tickets` | int | Tickets con `sla_breached = true`. |
+| `sla_breach_rate` | double | `sla_breached_tickets / tickets`. |
+| `open_tickets` | int | Tickets sin `resolved_at`. |
+| `avg_csat` | double | Promedio de `csat` de los tickets que lo tienen; null si ninguno. |
+| `csat_responses` | int | Tickets con `csat`. |
+| `run_id` | string | Corrida que escribió la row. |
+
+### `gold/tickets_by_severity_date`
+
+Los mismos indicadores sumando todas las orgs, para la consulta 3. Grain: una row por `(severity, ticket_date)`. Partition: `ticket_date`. Sale de `silver/support_tickets` (D-27).
+
+| Columna | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `severity` | string | Severidad. |
+| `ticket_date` | date | Día de alta del ticket. |
+| `tickets` | int | Tickets abiertos ese día. |
+| `sla_breached_tickets` | int | Tickets con `sla_breached = true`. |
+| `sla_breach_rate` | double | `sla_breached_tickets / tickets`. |
+| `open_tickets` | int | Tickets sin `resolved_at`. |
+| `avg_csat` | double | Promedio de `csat` de los tickets que lo tienen; null si ninguno. |
+| `csat_responses` | int | Tickets con `csat`. |
+| `orgs` | int | Organizaciones distintas con tickets ese día. |
+| `run_id` | string | Corrida que escribió la row. |
+
+### `gold/genai_tokens_by_org_date`
+
+Uso y costo de GenAI por organización y día. Grain: una row por `(org_id, usage_date)` con al menos un evento de `genai`. Partition: `usage_date`. Sale de `silver/usage_events` (D-26).
+
+| Columna | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `org_id` | string | Organización. |
+| `usage_date` | date | Día de uso. |
+| `genai_tokens` | bigint | Suma de `genai_tokens`; null si ese día solo hubo eventos v1. |
+| `genai_cost_usd` | double | Suma de `cost_usd_increment` de todos los eventos de `genai` del día. |
+| `genai_events` | int | Eventos de `genai`. |
+| `token_events` | int | Eventos que traen `genai_tokens` (v2). |
+| `cost_per_1k_tokens_usd` | double | Costo de los eventos con tokens × 1000 / tokens; null sin tokens. |
+| `run_id` | string | Corrida que escribió la row. |
+
 ### Rows en la corrida completa
 
 Corrida `20261114T183817Z-e844b8` sobre el dataset del repo:
@@ -310,6 +377,12 @@ Corrida `20261114T183817Z-e844b8` sobre el dataset del repo:
 | `org_daily_usage_by_service` | 11050 | 60 (2025-07-03 a 2025-08-31) | 60 |
 | `top_services_by_org_14d` | 15599 | 60 (2025-07-03 a 2025-08-31) | 60 |
 | `cost_anomaly_mart` | 37 | 25 | 25 |
+| `revenue_by_org_month` | 240 | 3 (2025-06-01 a 2025-08-01) | 3 |
+| `tickets_by_org_date` | 984 | 115 (2025-05-09 a 2025-08-31) | 115 |
+| `tickets_by_severity_date` | 364 | 115 (2025-05-09 a 2025-08-31) | 115 |
+| `genai_tokens_by_org_date` | 1131 | 60 (2025-07-03 a 2025-08-31) | 60 |
+
+Los cuatro últimos salen de la corrida local `20261213T002406Z-e55e76`, con los mismos datos; los tres primeros dieron las mismas rows.
 
 ## `_manifests/gold.json`
 
@@ -321,7 +394,7 @@ Lo escribe el step `gold` en cada corrida, pase o no el gate. El step `serving` 
 | `written_at` | string | Cuándo se escribió (UTC, `YYYY-MM-DDTHH:MM:SSZ`). |
 | `status` | string | `ok` si el gate pasó y se escribieron los marts; `gate_failed` si no. |
 | `inputs` | object | Solo con `ok`: `bronze_batch_run_id` y `silver_run_id`, los `run_id` de `_manifests/bronze_batch.json` y `_manifests/silver.json` que se usaron. |
-| `marts` | object | Rows escritas por mart (`org_daily_usage_by_service`, `top_services_by_org_14d`, `cost_anomaly_mart`). Vacío con `gate_failed`. |
+| `marts` | object | Rows escritas por cada uno de los siete marts. Vacío con `gate_failed`. |
 | `failed_checks` | list | Solo con `gate_failed`: los `check_id` que no cerraron, sin repetir. El detalle (dataset, esperado y real) está en el log y en `reconciliation.csv`. |
 
 Ejemplo de la corrida completa:
@@ -405,3 +478,78 @@ Cada columna significa lo mismo que en su mart (ver arriba); acá van el tipo en
 | `robust_z` | double | |
 | `detection_method` | text | |
 | `run_id` | text | |
+
+### `revenue_by_org_month`
+
+- Primary key: `((org_id), month)`.
+- Clustering order: `month DESC`.
+- Responde la consulta 4, revenue mensual de una org con créditos e impuestos en USD: [`q4_revenue_by_month.cql`](../src/serving/cql/queries/q4_revenue_by_month.cql) (`org_id`, `from_month`, `to_month`). Conteo por org: [`count_revenue_by_org_month.cql`](../src/serving/cql/queries/count_revenue_by_org_month.cql) (`org_id`).
+
+| Columna | Tipo | En la primary key |
+| :--- | :--- | :--- |
+| `org_id` | text | Partition key. |
+| `month` | date | Clustering, descendente. |
+| `invoice_count` | int |  |
+| `currency` | text |  |
+| `exchange_rate_to_usd` | double |  |
+| `subtotal_usd` | double |  |
+| `credits_usd` | double |  |
+| `taxes_usd` | double |  |
+| `revenue_usd` | double |  |
+| `fx_flagged_invoices` | int |  |
+| `run_id` | text |  |
+
+### `tickets_by_org_date`
+
+- Primary key: `((org_id), ticket_date, severity)`.
+- Clustering order: `ticket_date DESC, severity ASC`.
+- Responde los tickets de una org por día y severidad en un rango: [`q_tickets_by_org.cql`](../src/serving/cql/queries/q_tickets_by_org.cql) (`org_id`, `from_date`, `to_date`). Conteo por org: [`count_tickets_by_org_date.cql`](../src/serving/cql/queries/count_tickets_by_org_date.cql) (`org_id`).
+
+| Columna | Tipo | En la primary key |
+| :--- | :--- | :--- |
+| `org_id` | text | Partition key. |
+| `ticket_date` | date | Clustering, descendente. |
+| `severity` | text | Clustering, ascendente. |
+| `tickets` | int |  |
+| `sla_breached_tickets` | int |  |
+| `sla_breach_rate` | double |  |
+| `open_tickets` | int |  |
+| `avg_csat` | double |  |
+| `csat_responses` | int |  |
+| `run_id` | text |  |
+
+### `tickets_by_severity_date`
+
+- Primary key: `((severity), ticket_date)`.
+- Clustering order: `ticket_date DESC`.
+- Responde la consulta 3, tickets de una severidad y tasa de SLA breach por día: [`q3_critical_tickets_30d.cql`](../src/serving/cql/queries/q3_critical_tickets_30d.cql) (`severity`, `since_date`, `to_date`). Conteo por severidad: [`count_tickets_by_severity_date.cql`](../src/serving/cql/queries/count_tickets_by_severity_date.cql) (`severity`).
+
+| Columna | Tipo | En la primary key |
+| :--- | :--- | :--- |
+| `severity` | text | Partition key. |
+| `ticket_date` | date | Clustering, descendente. |
+| `tickets` | int |  |
+| `sla_breached_tickets` | int |  |
+| `sla_breach_rate` | double |  |
+| `open_tickets` | int |  |
+| `avg_csat` | double |  |
+| `csat_responses` | int |  |
+| `orgs` | int |  |
+| `run_id` | text |  |
+
+### `genai_tokens_by_org_date`
+
+- Primary key: `((org_id), usage_date)`.
+- Clustering order: `usage_date DESC`.
+- Responde la consulta 5, tokens GenAI y costo por día de una org en un rango: [`q5_genai_tokens_by_day.cql`](../src/serving/cql/queries/q5_genai_tokens_by_day.cql) (`org_id`, `from_date`, `to_date`). Conteo por org: [`count_genai_tokens_by_org_date.cql`](../src/serving/cql/queries/count_genai_tokens_by_org_date.cql) (`org_id`).
+
+| Columna | Tipo | En la primary key |
+| :--- | :--- | :--- |
+| `org_id` | text | Partition key. |
+| `usage_date` | date | Clustering, descendente. |
+| `genai_tokens` | bigint |  |
+| `genai_cost_usd` | double |  |
+| `genai_events` | int |  |
+| `token_events` | int |  |
+| `cost_per_1k_tokens_usd` | double |  |
+| `run_id` | text |  |

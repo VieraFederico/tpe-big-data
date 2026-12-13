@@ -1,6 +1,6 @@
 # Arquitectura
 
-Versión 2, 2026-11-16. Reemplaza a la Figura 1 del informe de la entrega 1 y muestra lo que está implementado, no lo planeado. Las rutas son relativas a `DATALAKE_PATH` (`data/datalake/` en el repo).
+Versión 3, 2026-12-12. Reemplaza a la Figura 1 del informe de la entrega 1 y muestra lo que está implementado, no lo planeado. Las rutas son relativas a `DATALAKE_PATH` (`data/datalake/` en el repo).
 
 ## Arquitectura implementada
 
@@ -23,10 +23,13 @@ flowchart TD
         TOP["gold/top_services_by_org_14d"]
         ANA["Analítica: p99 × multiplier y robust_z"]
         ANOM["gold/cost_anomaly_mart"]
+        REV["gold/revenue_by_org_month"]
+        TCK["gold/tickets_by_org_date<br/>gold/tickets_by_severity_date"]
+        GEN["gold/genai_tokens_by_org_date"]
     end
 
     CAS[("Cassandra local o AstraDB<br/>keyspace cloud_analytics")]
-    CQL["Consultas CQL de FinOps"]
+    CQL["Consultas CQL 1 a 5<br/>FinOps, Soporte y Producto"]
     EVI["evidence/<br/>quality, analytics, logs"]
 
     CSV -- "bronze_batch: esquema explícito, dedupe por clave natural" --> BRONZE
@@ -41,9 +44,12 @@ flowchart TD
     SILVER --> GATE
     MAN --> GATE
     GATE -- "cierran todos los checks" --> DAILY
+    GATE -- "billing_monthly" --> REV
+    GATE -- "support_tickets" --> TCK
+    GATE -- "usage_events de genai" --> GEN
     DAILY --> TOP
     DAILY --> ANA --> ANOM
-    DAILY & TOP & ANOM -- "serving: gate de publicación, upsert" --> CAS
+    DAILY & TOP & ANOM & REV & TCK & GEN -- "serving: gate de publicación, upsert" --> CAS
     CAS --> CQL
     SILVER -.-> EVI
     GATE -.-> EVI
@@ -62,10 +68,10 @@ flowchart TD
     S2["2. bronze_stream<br/>JSONL nuevos → bronze/usage_events, quarantine/bronze/usage_events<br/>trigger availableNow, checkpoint"]
     S3["3. silver<br/>reglas y flags, joins, orgs_scd2 → silver/, quarantine/silver/<br/>escribe _manifests/silver.json y evidence/quality/run_id/"]
     G{"4. gold<br/>¿cierran los checks del gate?"}
-    S4["Escribe los 3 marts y anomaly_summary.csv<br/>_manifests/gold.json con status ok"]
+    S4["Escribe los 7 marts y anomaly_summary.csv<br/>_manifests/gold.json con status ok"]
     F1["_manifests/gold.json con status gate_failed<br/>ReconciliationError, gold/ queda como estaba"]
     P{"5. serving<br/>¿gold.json dice ok?"}
-    S5["CREATE TABLE IF NOT EXISTS<br/>y upsert de los 3 marts"]
+    S5["CREATE TABLE IF NOT EXISTS<br/>y upsert de los 7 marts"]
     F2["GoldNotPublishableError<br/>no se abre la conexión"]
 
     S1 --> S2 --> S3 --> G
@@ -86,6 +92,6 @@ flowchart TD
 - **Analítica sobre Gold, no después de Cassandra.** La detección de anomalías corre dentro del step `gold` sobre el mart diario y su resultado es un mart más (`cost_anomaly_mart`) que se publica en Cassandra. Silver sigue marcando picos por evento (`is_cost_anomaly`). Detalle en [analitica.md](../analitica.md).
 - **Recálculo completo.** Silver y Gold se recalculan enteros en cada corrida, no por fecha afectada (D-15), y la carga a Cassandra es completa por upsert, no por fecha.
 - **Stream por corrida.** `bronze_stream` usa `availableNow`: procesa los archivos nuevos y termina, en vez de quedar corriendo (D-11).
-- **Gold con tres marts.** `revenue_by_org_month`, `tickets_by_org_date` y `genai_tokens_by_org_date` todavía no están ([backlog](../backlog.md)).
+- **Gold con un mart más que la consigna.** Además de los cinco marts de referencia, `tickets_by_severity_date` suma los tickets de todas las orgs para responder la consulta 3 sin `ALLOW FILTERING` (D-27). El top de 14 días también es un mart propio (D-02).
 - **Consumo.** Por ahora son las consultas CQL que se corren con `./infra/run.sh query` y `queries`; no hay dashboards.
 - **Evidencia.** Cada step deja logs, reportes de calidad y analítica en `evidence/`.

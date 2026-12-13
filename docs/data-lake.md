@@ -35,6 +35,9 @@ Antes de escribir, las rows se agrupan por la columna de partición (`REBALANCE`
 | `org_daily_usage_by_service` | `gold/org_daily_usage_by_service/` | `usage_date` | Consulta 1 por rango de fechas. |
 | `top_services_by_org_14d` | `gold/top_services_by_org_14d/` | `as_of_date` | Una partition por fecha de corte (D-02). |
 | `cost_anomaly_mart` | `gold/cost_anomaly_mart/` | `usage_date` | Igual que el mart diario. Si no hay anomalías queda solo `_SUCCESS`. |
+| `revenue_by_org_month` | `gold/revenue_by_org_month/` | `month` | Tres meses de facturación: una partition por mes. |
+| `tickets_by_org_date`, `tickets_by_severity_date` | `gold/<mart>/` | `ticket_date` | La consulta 3 filtra por rango de días de alta. |
+| `genai_tokens_by_org_date` | `gold/genai_tokens_by_org_date/` | `usage_date` | Igual que el mart diario. |
 | 7 maestros y `usage_events` | `quarantine/bronze/<dataset>/` | `ingest_date` | Para ver qué rechazó cada corrida. Si no hay rows queda solo `_SUCCESS`. |
 | `usage_events` | `quarantine/silver/usage_events/` | `ingest_date` | Los maestros no tienen reglas que manden a quarantine en Silver. |
 | stream de eventos | `checkpoints/bronze_usage_events/` | — | Formato interno de Spark. |

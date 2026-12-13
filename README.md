@@ -40,13 +40,13 @@ cd tpe-big-data
 ```
 
 - `run` crea `config/.env` desde el ejemplo, construye la imagen la primera vez, levanta Cassandra y corre los cinco steps (`bronze_batch`, `bronze_stream`, `silver`, `gold`, `serving`). Log en `evidence/logs/pipeline_<run_id>.log`.
-- `queries` elige una org y las fechas desde Gold y corre las consultas 1 (uso diario por rango) y 2 (top 5 de services de 14 días). Imprime las dos tablas y las guarda en `evidence/local/`, que git ignora.
+- `queries` elige una org y las fechas desde Gold y corre las cinco consultas: 1 (uso diario por rango), 2 (top 5 de services de 14 días), 3 (tickets críticos y SLA breach por día, 30 días), 4 (revenue mensual en USD) y 5 (tokens GenAI y costo por día). Imprime las tablas y las guarda en `evidence/local/`, que git ignora.
 
 En PowerShell son los mismos comandos con `.\infra\run.ps1`. Para publicar en AstraDB en vez de la Cassandra local, ver [Serving](docs/serving.md#configurar-el-destino).
 
 ## Alternativa: Google Colab
 
-[`notebooks/colab_pipeline.ipynb`](notebooks/colab_pipeline.ipynb) corre los cinco steps en Colab, sin Docker, publica en AstraDB y corre las consultas 1 y 2. Lee el token y el endpoint de Colab Secrets y usa el dataset del repo. Detalle en [`notebooks/README.md`](notebooks/README.md).
+[`notebooks/colab_pipeline.ipynb`](notebooks/colab_pipeline.ipynb) corre los cinco steps en Colab, sin Docker, publica en AstraDB y corre las cinco consultas. Lee el token y el endpoint de Colab Secrets y usa el dataset del repo. Detalle en [`notebooks/README.md`](notebooks/README.md).
 
 ## Mapa del repositorio
 
@@ -71,7 +71,7 @@ Desde la raíz del repo. Todos corren dentro del contenedor.
 | :--- | :--- |
 | `./infra/run.sh list` | Lista los steps del pipeline. |
 | `./infra/run.sh run [steps]` | Corre todo el pipeline o los steps indicados (`run bronze_batch,bronze_stream`). |
-| `./infra/run.sh queries [carpeta]` | Consultas 1 y 2 con parámetros calculados desde Gold; evidencia en `evidence/local/` o en la carpeta indicada. |
+| `./infra/run.sh queries [carpeta]` | Consultas 1 a 5 con parámetros calculados desde Gold; evidencia en `evidence/local/` o en la carpeta indicada. |
 | `./infra/run.sh query <archivo.cql> -p clave=valor` | Una consulta con parámetros propios; deja `.txt` y `.csv`. Ver [Serving](docs/serving.md#parámetros-en-la-línea-de-comandos). |
 | `./infra/run.sh check` | Prueba la conexión a Cassandra o AstraDB. |
 | `./infra/run.sh mapreduce-check` | Compara el mart diario hecho con MapReduce contra el de DataFrames. |

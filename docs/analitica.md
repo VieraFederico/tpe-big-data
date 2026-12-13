@@ -24,7 +24,7 @@ Cada corrida de `gold` que pasa el gate deja `evidence/analytics/<run_id>/anomal
 - `anomalies_p99`: rows que entraron al mart (coincide con el mart).
 - `anomalies_robust_z`: rows con `robust_z > 3.5` (solo para arriba; los null no cuentan).
 
-Corrida `20261114T183817Z-e844b8` sobre el dataset completo (11050 rows en el mart diario, 80 orgs, del 2025-07-03 al 2025-08-31), con `multiplier = 3`:
+Corrida `20261114T183817Z-e844b8` sobre el dataset completo (11050 rows en el mart diario, 80 orgs, del 2025-07-03 al 2025-08-31), con `multiplier = 3`. La corrida de la entrega final dio el mismo resumen ([`anomaly_summary.csv`](../evidence/entrega-final/analytics/anomaly_summary.csv)):
 
 | service | days_rows | p99_usd | threshold_usd | anomalies_p99 | anomalies_robust_z |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -63,3 +63,14 @@ Se deja el default `3`:
 - Subirlo a 4 deja solo 7 casos y `compute` y `database` se quedan sin ninguno, así que se pierden picos claros (todos los de 3 tienen `robust_z` > 18).
 
 La calibración no sugiere cambiar el default. Si con datos nuevos el resumen cambia mucho, se vuelve a mirar `anomaly_summary.csv` y se ajusta `ANOMALY_P99_MULTIPLIER` sin tocar código.
+
+## Limitaciones
+
+- **Sin etiquetas, sin precisión ni recall.** El dataset no dice qué días fueron incidentes reales, así que no se puede medir cuántas anomalías se escapan ni cuántas son falsas alarmas. La validación es la comparación entre los dos métodos y la revisión a mano de los 37 casos.
+- **Umbral por service, no por org.** El p99 junta todas las orgs. Una org grande que siempre gasta mucho puede quedar marcada en días normales para ella, y una org chica con un salto grande respecto de su propio historial puede no llegar al umbral.
+- **Mira todo el histórico.** El p99 de cada service usa todos los días, también los posteriores al día evaluado. Sirve para analizar el pasado, pero en una operación diaria haría falta una ventana que mire solo hacia atrás (D-22).
+- **Solo picos de costo.** No detecta caídas (un service que deja de facturar) ni cambios de tendencia, y no mira requests, tokens ni carbono.
+- **Sin estacionalidad.** No distingue días hábiles de fines de semana ni fin de mes. Con dos meses de datos no hay historia suficiente para modelarla.
+- **Un multiplier para todos.** El mismo 3 vale para todos los services, aunque sus colas son distintas; la tabla de calibración muestra que `compute` es el más sensible al valor.
+- **Volumen chico.** `genai` tiene 1131 rows en el mart diario y su p99 depende de unos 11 días. Con más datos el umbral sería más estable.
+- **No es ML.** La consigna acepta analítica equivalente; un modelo entrenado está en fuera de alcance del [backlog](backlog.md).

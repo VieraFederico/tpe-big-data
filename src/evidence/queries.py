@@ -1,7 +1,7 @@
-"""Consultas 1 y 2 del serving con parámetros calculados desde Gold, sin tener que elegir un org_id.
+"""Consultas 1 a 5 del serving con parámetros calculados desde Gold, sin tener que elegir un org_id.
 
 Se corre con ``python -m src.evidence.queries [carpeta]``: calcula los parámetros con
-``src.serving.evidence_params``, ejecuta las dos consultas, imprime sus tablas y guarda la
+``src.serving.evidence_params``, ejecuta las consultas, imprime sus tablas y guarda la
 evidencia (``.txt`` y ``.csv``) en la carpeta indicada (default: ``evidence/local/``).
 """
 
@@ -28,13 +28,16 @@ LOCAL_EVIDENCE_DIR = "local"
 EVIDENCE_QUERIES: dict[str, tuple[str, ...]] = {
     "q1_daily_usage_by_range": ("org_id", "from_date", "to_date"),
     "q2_top_services_14d": ("org_id", "as_of_date", "n"),
+    "q3_critical_tickets_30d": ("severity", "since_date", "to_date"),
+    "q4_revenue_by_month": ("org_id", "from_month", "to_month"),
+    "q5_genai_tokens_by_day": ("org_id", "from_date", "to_date"),
 }
 
 
 def run_evidence_queries(
     settings: Settings, params: Mapping[str, str | int], folder: Path
 ) -> list[QueryResult]:
-    """Ejecuta las consultas 1 y 2 con los parámetros dados y guarda su evidencia en ``folder``.
+    """Ejecuta las consultas 1 a 5 con los parámetros dados y guarda su evidencia en ``folder``.
 
     Args:
         settings: Configuración (define el destino del serving).
@@ -58,10 +61,10 @@ def main(argv: list[str] | None = None) -> int:
     """CLI: calcula los parámetros, corre las consultas e imprime las tablas.
 
     Returns:
-        0 si las dos consultas corrieron; 1 si Gold no tiene filas para la fecha de corte.
+        0 si las consultas corrieron; 1 si Gold no tiene filas para la fecha de corte.
     """
     parser = argparse.ArgumentParser(
-        description="Corre las consultas 1 y 2 y guarda la evidencia."
+        description="Corre las consultas 1 a 5 y guarda la evidencia."
     )
     parser.add_argument(
         "folder", nargs="?", type=Path, help="Carpeta de la evidencia (default: evidence/local)"

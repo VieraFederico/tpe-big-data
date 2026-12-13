@@ -19,7 +19,7 @@ Uso: .\infra\run.ps1 <comando> [args]
   run [pasos]              Corre el pipeline (todos, o p. ej. bronze_batch,bronze_stream)
   check                    Prueba la conexión a Cassandra/AstraDB
   query <archivo.cql> ...  Ejecuta una consulta y guarda evidencia (-p clave=valor)
-  queries [carpeta]        Corre las consultas 1 y 2 con parámetros calculados desde Gold
+  queries [carpeta]        Corre las consultas 1 a 5 con parámetros calculados desde Gold
                            y guarda la evidencia (default: evidence/local)
   idempotence              Cuenta filas del lake y del serving, vuelve a correr el pipeline
                            y compara (evidence/entrega-2/idempotencia.csv y .md)

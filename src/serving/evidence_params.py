@@ -1,4 +1,4 @@
-"""Parámetros con los que se corren las consultas 1 y 2 para la evidencia, calculados desde Gold.
+"""Parámetros con los que se corren las consultas 1 a 5 para la evidencia, calculados desde Gold.
 
 La fecha de corte es fija (``ANCHOR_DATE``) y la organización es la de mayor costo de 14 días
 a esa fecha. Se corre con ``python -m src.serving.evidence_params`` e imprime un JSON, p. ej.
@@ -25,6 +25,9 @@ log = logging.getLogger(__name__)
 
 ANCHOR_DATE = date(2025, 8, 31)
 TOP_N = 5
+TICKET_DAYS = 30
+REVENUE_MONTHS = 3
+CRITICAL_SEVERITY = "critical"
 
 _TOTAL_COST = "_total_cost_14d_usd"
 
@@ -50,8 +53,10 @@ def compute(
     """Calcula los parámetros de las consultas de evidencia.
 
     ``org_id`` es la organización que más suma de ``cost_14d_usd`` en el top de servicios con
-    ``as_of_date = anchor``; si hay empate gana el ``org_id`` menor. El rango de la consulta 1
-    son los 14 días que terminan en ``anchor``, los mismos que cubre el top.
+    ``as_of_date = anchor``; si hay empate gana el ``org_id`` menor. El rango de las consultas 1
+    y 5 son los 14 días que terminan en ``anchor``, los mismos que cubre el top; el de la
+    consulta 3, los 30 días que terminan en ``anchor``; el de la 4, los 3 meses hasta el de
+    ``anchor``.
 
     Args:
         spark: Sesión de Spark.
@@ -59,7 +64,8 @@ def compute(
         anchor: Fecha de corte; es ``to_date`` y ``as_of_date``.
 
     Returns:
-        ``org_id``, ``from_date``, ``to_date``, ``as_of_date`` (fechas ISO) y ``n``.
+        ``org_id``, ``from_date``, ``to_date``, ``as_of_date``, ``n``, ``severity``,
+        ``since_date``, ``from_month`` y ``to_month`` (fechas ISO).
 
     Raises:
         NoRowsForAnchorError: Si el mart no tiene filas para ``anchor``.
@@ -86,7 +92,17 @@ def compute(
         "to_date": anchor.isoformat(),
         "as_of_date": anchor.isoformat(),
         "n": TOP_N,
+        "severity": CRITICAL_SEVERITY,
+        "since_date": (anchor - timedelta(days=TICKET_DAYS - 1)).isoformat(),
+        "from_month": first_of_month(anchor, months_back=REVENUE_MONTHS - 1).isoformat(),
+        "to_month": first_of_month(anchor).isoformat(),
     }
+
+
+def first_of_month(day: date, months_back: int = 0) -> date:
+    """Primer día del mes de ``day``, ``months_back`` meses antes."""
+    month_index = day.year * 12 + day.month - 1 - months_back
+    return date(month_index // 12, month_index % 12 + 1, 1)
 
 
 def main() -> int:

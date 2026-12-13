@@ -1,4 +1,8 @@
-"""Step gold: chequea que los counts cierren y, si cierran, pisa los marts de Gold."""
+"""Step gold: chequea que los counts cierren y, si cierran, pisa los marts de Gold.
+
+Los marts de uso salen de ``silver/usage_events``; el de revenue, de
+``silver/billing_monthly`` y los de tickets, de ``silver/support_tickets``.
+"""
 
 import logging
 
@@ -10,9 +14,30 @@ from src.bronze.batch import ingest as bronze_batch
 from src.common.columns import RUN_ID
 from src.common.lake import log_storage_stats, read_dataset, write_dataset
 from src.common.manifests import read_manifest, write_manifest
-from src.common.schemas import DATE, DOUBLE, INTEGER, LONG, STRING, USAGE_EVENTS
+from src.common.schemas import (
+    BILLING_MONTHLY,
+    DATE,
+    DOUBLE,
+    INTEGER,
+    LONG,
+    STRING,
+    SUPPORT_TICKETS,
+    USAGE_EVENTS,
+)
 from src.config import Settings, Zone
 from src.gold.anomalies import COST_ANOMALY_MART, cost_anomaly_mart, write_anomaly_summary_csv
+from src.gold.domain_marts import (
+    GENAI_TOKENS_BY_ORG_DATE,
+    MONTH,
+    REVENUE_BY_ORG_MONTH,
+    TICKET_DATE,
+    TICKETS_BY_ORG_DATE,
+    TICKETS_BY_SEVERITY_DATE,
+    genai_tokens_by_org_date,
+    revenue_by_org_month,
+    tickets_by_org_date,
+    tickets_by_severity_date,
+)
 from src.gold.marts import (
     AS_OF_DATE,
     ORG_DAILY_USAGE_BY_SERVICE,
@@ -71,6 +96,49 @@ MART_SCHEMAS: dict[str, StructType] = {
         ("robust_z", DOUBLE),
         ("detection_method", STRING),
     ),
+    REVENUE_BY_ORG_MONTH: _mart_schema(
+        ("org_id", STRING),
+        (MONTH, DATE),
+        ("invoice_count", INTEGER),
+        ("currency", STRING),
+        ("exchange_rate_to_usd", DOUBLE),
+        ("subtotal_usd", DOUBLE),
+        ("credits_usd", DOUBLE),
+        ("taxes_usd", DOUBLE),
+        ("revenue_usd", DOUBLE),
+        ("fx_flagged_invoices", INTEGER),
+    ),
+    TICKETS_BY_ORG_DATE: _mart_schema(
+        ("org_id", STRING),
+        (TICKET_DATE, DATE),
+        ("severity", STRING),
+        ("tickets", INTEGER),
+        ("sla_breached_tickets", INTEGER),
+        ("sla_breach_rate", DOUBLE),
+        ("open_tickets", INTEGER),
+        ("avg_csat", DOUBLE),
+        ("csat_responses", INTEGER),
+    ),
+    TICKETS_BY_SEVERITY_DATE: _mart_schema(
+        ("severity", STRING),
+        (TICKET_DATE, DATE),
+        ("tickets", INTEGER),
+        ("sla_breached_tickets", INTEGER),
+        ("sla_breach_rate", DOUBLE),
+        ("open_tickets", INTEGER),
+        ("avg_csat", DOUBLE),
+        ("csat_responses", INTEGER),
+        ("orgs", INTEGER),
+    ),
+    GENAI_TOKENS_BY_ORG_DATE: _mart_schema(
+        ("org_id", STRING),
+        (USAGE_DATE, DATE),
+        ("genai_tokens", LONG),
+        ("genai_cost_usd", DOUBLE),
+        ("genai_events", INTEGER),
+        ("token_events", INTEGER),
+        ("cost_per_1k_tokens_usd", DOUBLE),
+    ),
 }
 
 
@@ -105,12 +173,18 @@ def run(spark: SparkSession, settings: Settings) -> dict[str, int]:
     log.info("Conciliación ok: %d chequeos", len(results))
 
     silver_events = read_dataset(spark, settings, Zone.SILVER, USAGE_EVENTS.name)
+    silver_billing = read_dataset(spark, settings, Zone.SILVER, BILLING_MONTHLY.name)
+    silver_tickets = read_dataset(spark, settings, Zone.SILVER, SUPPORT_TICKETS.name)
     daily = org_daily_usage_by_service(silver_events)
     anomalies, summary = cost_anomaly_mart(daily, settings.anomaly_p99_multiplier)
     to_write = {
         ORG_DAILY_USAGE_BY_SERVICE: (daily, USAGE_DATE),
         TOP_SERVICES_BY_ORG_14D: (top_services_by_org_14d(daily), AS_OF_DATE),
         COST_ANOMALY_MART: (anomalies, USAGE_DATE),
+        REVENUE_BY_ORG_MONTH: (revenue_by_org_month(silver_billing), MONTH),
+        TICKETS_BY_ORG_DATE: (tickets_by_org_date(silver_tickets), TICKET_DATE),
+        TICKETS_BY_SEVERITY_DATE: (tickets_by_severity_date(silver_tickets), TICKET_DATE),
+        GENAI_TOKENS_BY_ORG_DATE: (genai_tokens_by_org_date(silver_events), USAGE_DATE),
     }
     marts = {
         name: _replace(df.withColumn(RUN_ID, lit(settings.run_id)), settings, name, (partition,))

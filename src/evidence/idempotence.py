@@ -1,7 +1,7 @@
 """Chequeo de idempotencia: cuenta filas del lake y del serving, vuelve a correr todo y compara.
 
 Se corre con ``python -m src.evidence.idempotence``. Deja ``idempotencia.csv`` (``objeto``,
-``antes``, ``despues``, ``igual``) e ``idempotencia.md`` en ``evidence/entrega-2/`` y sale con
+``antes``, ``despues``, ``igual``) e ``idempotencia.md`` en ``evidence/entrega-final/`` y sale con
 código 1 si algún conteo cambió.
 
 De los maestros de Bronze se cuenta solo el último ``ingest_date``: correr otro día agrega un
@@ -149,7 +149,7 @@ def main(folder: Path | None = None, run_id: str | None = None) -> int:
     """CLI: cuenta, corre el pipeline completo, vuelve a contar y escribe la evidencia.
 
     Args:
-        folder: Carpeta de la evidencia (default: ``evidence/entrega-2``).
+        folder: Carpeta de la evidencia (default: ``evidence/entrega-final``).
         run_id: Id de la segunda corrida; si no se pasa se genera uno.
 
     Returns:

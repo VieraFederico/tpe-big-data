@@ -1,4 +1,4 @@
-"""Junta en ``evidence/entrega-2/`` la evidencia de la última corrida del pipeline.
+"""Junta en ``evidence/entrega-final/`` la evidencia de la última corrida del pipeline.
 
 Se corre con ``python -m src.evidence.collect`` (es el último paso de ``./infra/run.sh
 evidence``): conteos de los manifiestos, tamaños y esquemas del lake, la evidencia de calidad y
@@ -132,7 +132,7 @@ def collect(spark: SparkSession, settings: Settings, output: Path) -> str:
     Args:
         spark: Sesión de Spark (para leer los esquemas).
         settings: Configuración (define el lake y la carpeta de evidencia).
-        output: Carpeta destino, p. ej. ``evidence/entrega-2``.
+        output: Carpeta destino, p. ej. ``evidence/entrega-final``.
 
     Returns:
         El ``run_id`` de la corrida cuya evidencia se copió.
@@ -177,7 +177,7 @@ def collect(spark: SparkSession, settings: Settings, output: Path) -> str:
 
 
 def main() -> int:
-    """CLI: junta la evidencia en ``evidence/entrega-2``; 1 si el pipeline no llegó a Gold."""
+    """CLI: junta la evidencia en ``evidence/entrega-final``; 1 si el pipeline no llegó a Gold."""
     load_env_file()
     settings = load_settings()
     spark = get_spark("evidence-collect")

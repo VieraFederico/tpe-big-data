@@ -7,7 +7,7 @@ Documentación técnica del pipeline. Las decisiones están en [`DECISIONS.md`](
 | [diagramas/README.md](diagramas/README.md) | Índice de los diagramas. |
 | [diagramas/arquitectura.md](diagramas/arquitectura.md) | Cómo es la arquitectura implementada, cómo se encadenan los cinco steps y qué cambió respecto de la Figura 1 del informe. |
 | [matriz-requisitos.md](matriz-requisitos.md) | Qué componente resuelve cada ítem de la consigna y cada requisito del informe, con qué evidencia y en qué estado está. |
-| [data-lake.md](data-lake.md) | Zonas, rutas, formato, partition de cada dataset, retención y convenciones de nombres. |
+| [data-lake.md](data-lake.md) | Zonas, rutas, formato, partition de cada dataset, promoción entre zonas, evolución de esquema, retención y convenciones de nombres. |
 | [diccionario-datos.md](diccionario-datos.md) | Columnas, tipos y grain de cada dataset de Bronze, Silver, Gold y quarantine, de los manifests y de las tablas de Cassandra/AstraDB. |
 | [calidad.md](calidad.md) | Qué reglas de calidad hay en cada capa, qué hace cada una y cuántas rows afecta. |
 | [mapreduce.md](mapreduce.md) | El mart diario como job MapReduce (map → shuffle → reduce) y cómo se comprueba que da lo mismo que la versión con DataFrames. |

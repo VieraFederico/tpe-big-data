@@ -1,0 +1,146 @@
+2026-12-13 00:41:23,172 INFO idempotence - bronze/billing_monthly: 240 filas
+2026-12-13 00:41:23,698 INFO idempotence - bronze/customers_orgs: 80 filas
+2026-12-13 00:41:24,185 INFO idempotence - bronze/marketing_touches: 1500 filas
+2026-12-13 00:41:24,643 INFO idempotence - bronze/nps_surveys: 92 filas
+2026-12-13 00:41:25,104 INFO idempotence - bronze/resources: 400 filas
+2026-12-13 00:41:25,542 INFO idempotence - bronze/support_tickets: 1000 filas
+2026-12-13 00:41:34,250 INFO idempotence - bronze/usage_events: 43200 filas
+2026-12-13 00:41:34,661 INFO idempotence - bronze/users: 800 filas
+2026-12-13 00:41:36,043 INFO idempotence - gold/cost_anomaly_mart: 37 filas
+2026-12-13 00:41:37,582 INFO idempotence - gold/genai_tokens_by_org_date: 1131 filas
+2026-12-13 00:41:39,111 INFO idempotence - gold/org_daily_usage_by_service: 11050 filas
+2026-12-13 00:41:39,422 INFO idempotence - gold/revenue_by_org_month: 240 filas
+2026-12-13 00:41:42,032 INFO idempotence - gold/tickets_by_org_date: 984 filas
+2026-12-13 00:41:43,979 INFO idempotence - gold/tickets_by_severity_date: 364 filas
+2026-12-13 00:41:45,396 INFO idempotence - gold/top_services_by_org_14d: 15599 filas
+2026-12-13 00:41:45,779 INFO idempotence - quarantine/silver/usage_events: 211 filas
+2026-12-13 00:41:46,116 INFO idempotence - silver/billing_monthly: 240 filas
+2026-12-13 00:41:46,353 INFO idempotence - silver/customers_orgs: 80 filas
+2026-12-13 00:41:46,574 INFO idempotence - silver/marketing_touches: 1500 filas
+2026-12-13 00:41:46,794 INFO idempotence - silver/nps_surveys: 92 filas
+2026-12-13 00:41:47,018 INFO idempotence - silver/orgs_scd2: 80 filas
+2026-12-13 00:41:47,243 INFO idempotence - silver/resources: 400 filas
+2026-12-13 00:41:47,499 INFO idempotence - silver/support_tickets: 1000 filas
+2026-12-13 00:41:48,972 INFO idempotence - silver/usage_events: 42989 filas
+2026-12-13 00:41:49,192 INFO idempotence - silver/users: 800 filas
+2026-12-13 00:41:55,870 INFO src.serving.cassandra_client - Sesión CQL abierta (target=astra, keyspace=cloud_analytics)
+2026-12-13 00:42:03,393 INFO idempotence - cassandra/cost_anomaly_mart: 37 filas
+2026-12-13 00:42:09,854 INFO idempotence - cassandra/genai_tokens_by_org_date: 1131 filas
+2026-12-13 00:42:25,861 INFO idempotence - cassandra/org_daily_usage_by_service: 11050 filas
+2026-12-13 00:42:40,912 INFO idempotence - cassandra/revenue_by_org_month: 240 filas
+2026-12-13 00:42:57,727 INFO idempotence - cassandra/tickets_by_org_date: 984 filas
+2026-12-13 00:43:01,102 INFO idempotence - cassandra/tickets_by_severity_date: 364 filas
+2026-12-13 00:43:16,273 INFO idempotence - cassandra/top_services_by_org_14d: 262 filas
+2026-12-13 00:43:16,347 INFO pipeline - Pipeline: run_id=20261213T004118Z-8014c7, pasos=['bronze_batch', 'bronze_stream', 'silver', 'gold', 'serving'], lake=/app/data/datalake, serving=astra
+2026-12-13 00:43:16,405 INFO pipeline - == bronze_batch: inicio
+2026-12-13 00:43:18,566 INFO src.bronze.batch.ingest - bronze/customers_orgs: {'read': 80, 'quarantine': 0, 'written': 80, 'exact_duplicates': 0, 'key_conflicts': 0, 'duplicates': 0}
+2026-12-13 00:43:18,584 INFO src.common.lake - bronze/customers_orgs (en disco) -> /app/data/datalake/bronze/customers_orgs | 1 particiones | 1 archivos | 0.0 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:43:18,593 INFO src.common.lake - quarantine/bronze/customers_orgs (en disco) -> /app/data/datalake/quarantine/bronze/customers_orgs | 0 particiones | 0 archivos | 0.0 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:43:20,104 INFO src.bronze.batch.ingest - bronze/users: {'read': 800, 'quarantine': 0, 'written': 800, 'exact_duplicates': 0, 'key_conflicts': 0, 'duplicates': 0}
+2026-12-13 00:43:20,119 INFO src.common.lake - bronze/users (en disco) -> /app/data/datalake/bronze/users | 1 particiones | 1 archivos | 0.0 MB (prom. 0.02 MB/archivo)
+2026-12-13 00:43:20,128 INFO src.common.lake - quarantine/bronze/users (en disco) -> /app/data/datalake/quarantine/bronze/users | 0 particiones | 0 archivos | 0.0 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:43:21,526 INFO src.bronze.batch.ingest - bronze/resources: {'read': 400, 'quarantine': 0, 'written': 400, 'exact_duplicates': 0, 'key_conflicts': 0, 'duplicates': 0}
+2026-12-13 00:43:21,538 INFO src.common.lake - bronze/resources (en disco) -> /app/data/datalake/bronze/resources | 1 particiones | 1 archivos | 0.0 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:43:21,546 INFO src.common.lake - quarantine/bronze/resources (en disco) -> /app/data/datalake/quarantine/bronze/resources | 0 particiones | 0 archivos | 0.0 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:43:22,926 INFO src.bronze.batch.ingest - bronze/billing_monthly: {'read': 240, 'quarantine': 0, 'written': 240, 'exact_duplicates': 0, 'key_conflicts': 0, 'duplicates': 0}
+2026-12-13 00:43:22,942 INFO src.common.lake - bronze/billing_monthly (en disco) -> /app/data/datalake/bronze/billing_monthly | 1 particiones | 1 archivos | 0.0 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:43:22,951 INFO src.common.lake - quarantine/bronze/billing_monthly (en disco) -> /app/data/datalake/quarantine/bronze/billing_monthly | 0 particiones | 0 archivos | 0.0 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:43:24,342 INFO src.bronze.batch.ingest - bronze/support_tickets: {'read': 1000, 'quarantine': 0, 'written': 1000, 'exact_duplicates': 0, 'key_conflicts': 0, 'duplicates': 0}
+2026-12-13 00:43:24,357 INFO src.common.lake - bronze/support_tickets (en disco) -> /app/data/datalake/bronze/support_tickets | 1 particiones | 1 archivos | 0.0 MB (prom. 0.02 MB/archivo)
+2026-12-13 00:43:24,366 INFO src.common.lake - quarantine/bronze/support_tickets (en disco) -> /app/data/datalake/quarantine/bronze/support_tickets | 0 particiones | 0 archivos | 0.0 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:43:25,737 INFO src.bronze.batch.ingest - bronze/marketing_touches: {'read': 1500, 'quarantine': 0, 'written': 1500, 'exact_duplicates': 0, 'key_conflicts': 0, 'duplicates': 0}
+2026-12-13 00:43:25,753 INFO src.common.lake - bronze/marketing_touches (en disco) -> /app/data/datalake/bronze/marketing_touches | 1 particiones | 1 archivos | 0.0 MB (prom. 0.02 MB/archivo)
+2026-12-13 00:43:25,762 INFO src.common.lake - quarantine/bronze/marketing_touches (en disco) -> /app/data/datalake/quarantine/bronze/marketing_touches | 0 particiones | 0 archivos | 0.0 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:43:27,103 INFO src.bronze.batch.ingest - bronze/nps_surveys: {'read': 92, 'quarantine': 0, 'written': 92, 'exact_duplicates': 0, 'key_conflicts': 0, 'duplicates': 0}
+2026-12-13 00:43:27,116 INFO src.common.lake - bronze/nps_surveys (en disco) -> /app/data/datalake/bronze/nps_surveys | 1 particiones | 1 archivos | 0.0 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:43:27,123 INFO src.common.lake - quarantine/bronze/nps_surveys (en disco) -> /app/data/datalake/quarantine/bronze/nps_surveys | 0 particiones | 0 archivos | 0.0 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:43:27,130 INFO pipeline - == bronze_batch: ok en 10.7s
+2026-12-13 00:43:27,131 INFO pipeline - == bronze_stream: inicio
+2026-12-13 00:43:44,023 INFO src.bronze.streaming.ingest - bronze/usage_events: {'micro_batches': 1, 'rows_read': 0, 'dropped_by_watermark': 0, 'dropped_duplicates': 0, 'bronze_total': 43200, 'quarantine_total': 0}
+2026-12-13 00:43:46,086 INFO src.common.lake - bronze/usage_events (en disco) -> /app/data/datalake/bronze/usage_events | 60 particiones | 720 archivos | 7.4 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:43:46,096 INFO src.common.lake - quarantine/bronze/usage_events (en disco) -> /app/data/datalake/quarantine/bronze/usage_events | 0 particiones | 0 archivos | 0.0 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:43:46,096 INFO pipeline - == bronze_stream: ok en 19.6s
+2026-12-13 00:43:46,097 INFO pipeline - == silver: inicio
+2026-12-13 00:43:47,341 INFO src.silver.build - silver/customers_orgs: {'bronze_rows': 80, 'silver_rows': 80, 'quarantine_rows': 0, 'duplicates_dropped': 0}
+2026-12-13 00:43:47,351 INFO src.common.lake - silver/customers_orgs (en disco) -> /app/data/datalake/silver/customers_orgs | 1 particiones | 1 archivos | 0.0 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:43:48,523 INFO src.silver.build - silver/users: {'bronze_rows': 800, 'silver_rows': 800, 'quarantine_rows': 0, 'duplicates_dropped': 0}
+2026-12-13 00:43:48,533 INFO src.common.lake - silver/users (en disco) -> /app/data/datalake/silver/users | 1 particiones | 1 archivos | 0.0 MB (prom. 0.03 MB/archivo)
+2026-12-13 00:43:49,559 INFO src.silver.build - silver/resources: {'bronze_rows': 400, 'silver_rows': 400, 'quarantine_rows': 0, 'duplicates_dropped': 0}
+2026-12-13 00:43:49,570 INFO src.common.lake - silver/resources (en disco) -> /app/data/datalake/silver/resources | 1 particiones | 1 archivos | 0.0 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:43:51,030 INFO src.silver.build - silver/billing_monthly: {'bronze_rows': 240, 'silver_rows': 240, 'quarantine_rows': 0, 'duplicates_dropped': 0}
+2026-12-13 00:43:51,062 INFO src.common.lake - silver/billing_monthly (en disco) -> /app/data/datalake/silver/billing_monthly | 3 particiones | 3 archivos | 0.0 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:43:52,103 INFO src.silver.build - silver/support_tickets: {'bronze_rows': 1000, 'silver_rows': 1000, 'quarantine_rows': 0, 'duplicates_dropped': 0}
+2026-12-13 00:43:52,112 INFO src.common.lake - silver/support_tickets (en disco) -> /app/data/datalake/silver/support_tickets | 1 particiones | 1 archivos | 0.0 MB (prom. 0.02 MB/archivo)
+2026-12-13 00:43:53,137 INFO src.silver.build - silver/marketing_touches: {'bronze_rows': 1500, 'silver_rows': 1500, 'quarantine_rows': 0, 'duplicates_dropped': 0}
+2026-12-13 00:43:53,147 INFO src.common.lake - silver/marketing_touches (en disco) -> /app/data/datalake/silver/marketing_touches | 1 particiones | 1 archivos | 0.0 MB (prom. 0.02 MB/archivo)
+2026-12-13 00:43:54,140 INFO src.silver.build - silver/nps_surveys: {'bronze_rows': 92, 'silver_rows': 92, 'quarantine_rows': 0, 'duplicates_dropped': 0}
+2026-12-13 00:43:54,150 INFO src.common.lake - silver/nps_surveys (en disco) -> /app/data/datalake/silver/nps_surveys | 1 particiones | 1 archivos | 0.0 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:43:55,135 INFO src.silver.build - silver/orgs_scd2: {'silver_rows': 80}
+2026-12-13 00:43:55,144 INFO src.common.lake - silver/orgs_scd2 (en disco) -> /app/data/datalake/silver/orgs_scd2 | 1 particiones | 1 archivos | 0.0 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:44:12,002 INFO src.silver.build - silver/usage_events: {'bronze_rows': 43200, 'silver_rows': 42989, 'quarantine_rows': 211, 'duplicates_dropped': 0}
+2026-12-13 00:44:12,453 INFO src.common.lake - silver/usage_events (en disco) -> /app/data/datalake/silver/usage_events | 60 particiones | 60 archivos | 3.4 MB (prom. 0.06 MB/archivo)
+2026-12-13 00:44:12,471 INFO src.common.lake - quarantine/silver/usage_events (en disco) -> /app/data/datalake/quarantine/silver/usage_events | 1 particiones | 1 archivos | 0.0 MB (prom. 0.05 MB/archivo)
+2026-12-13 00:44:22,405 INFO src.quality.report - Reporte de calidad en /app/evidence/quality/20261213T004118Z-8014c7
+2026-12-13 00:44:22,415 INFO pipeline - == silver: ok en 36.9s
+2026-12-13 00:44:22,415 INFO pipeline - == gold: inicio
+2026-12-13 00:44:48,330 INFO src.gold.build - Conciliación ok: 57 chequeos
+2026-12-13 00:45:02,119 INFO src.common.lake - gold/org_daily_usage_by_service (en disco) -> /app/data/datalake/gold/org_daily_usage_by_service | 60 particiones | 60 archivos | 0.6 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:45:14,879 INFO src.common.lake - gold/top_services_by_org_14d (en disco) -> /app/data/datalake/gold/top_services_by_org_14d | 60 particiones | 60 archivos | 0.4 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:45:22,529 INFO src.common.lake - gold/cost_anomaly_mart (en disco) -> /app/data/datalake/gold/cost_anomaly_mart | 25 particiones | 25 archivos | 0.1 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:45:23,792 INFO src.common.lake - gold/revenue_by_org_month (en disco) -> /app/data/datalake/gold/revenue_by_org_month | 3 particiones | 3 archivos | 0.0 MB (prom. 0.01 MB/archivo)
+2026-12-13 00:45:43,685 INFO src.common.lake - gold/tickets_by_org_date (en disco) -> /app/data/datalake/gold/tickets_by_org_date | 115 particiones | 115 archivos | 0.4 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:46:04,229 INFO src.common.lake - gold/tickets_by_severity_date (en disco) -> /app/data/datalake/gold/tickets_by_severity_date | 115 particiones | 115 archivos | 0.3 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:46:16,204 INFO src.common.lake - gold/genai_tokens_by_org_date (en disco) -> /app/data/datalake/gold/genai_tokens_by_org_date | 60 particiones | 60 archivos | 0.2 MB (prom. 0.00 MB/archivo)
+2026-12-13 00:46:17,164 INFO src.gold.build - gold: {'org_daily_usage_by_service': 11050, 'top_services_by_org_14d': 15599, 'cost_anomaly_mart': 37, 'revenue_by_org_month': 240, 'tickets_by_org_date': 984, 'tickets_by_severity_date': 364, 'genai_tokens_by_org_date': 1131}
+2026-12-13 00:46:17,165 INFO pipeline - == gold: ok en 117.3s
+2026-12-13 00:46:17,165 INFO pipeline - == serving: inicio
+2026-12-13 00:46:22,146 INFO src.serving.cassandra_client - Sesión CQL abierta (target=astra, keyspace=cloud_analytics)
+2026-12-13 00:46:25,065 INFO src.serving.cassandra_writer - Cargando cost_anomaly_mart (target=astra, concurrency=32)
+2026-12-13 00:46:33,032 INFO src.serving.cassandra_writer - Carga cost_anomaly_mart: 37 filas escritas, 0 fallidas en 7.97s
+2026-12-13 00:46:33,905 INFO src.serving.cassandra_writer - Cargando genai_tokens_by_org_date (target=astra, concurrency=32)
+2026-12-13 00:46:41,654 INFO src.serving.cassandra_writer - Carga genai_tokens_by_org_date: 1131 filas escritas, 0 fallidas en 8.38s
+2026-12-13 00:46:42,540 INFO src.serving.cassandra_writer - Cargando org_daily_usage_by_service (target=astra, concurrency=32)
+2026-12-13 00:46:48,790 INFO src.serving.cassandra_writer - Carga org_daily_usage_by_service: 11050 filas escritas, 0 fallidas en 6.25s
+2026-12-13 00:46:49,008 INFO src.serving.cassandra_writer - Cargando revenue_by_org_month (target=astra, concurrency=32)
+2026-12-13 00:46:50,010 INFO src.serving.cassandra_writer - Carga revenue_by_org_month: 240 filas escritas, 0 fallidas en 1.00s
+2026-12-13 00:46:51,612 INFO src.serving.cassandra_writer - Cargando tickets_by_org_date (target=astra, concurrency=32)
+2026-12-13 00:46:53,791 INFO src.serving.cassandra_writer - Carga tickets_by_org_date: 984 filas escritas, 0 fallidas en 2.18s
+2026-12-13 00:46:55,336 INFO src.serving.cassandra_writer - Cargando tickets_by_severity_date (target=astra, concurrency=32)
+2026-12-13 00:46:57,178 INFO src.serving.cassandra_writer - Carga tickets_by_severity_date: 364 filas escritas, 0 fallidas en 1.84s
+2026-12-13 00:46:58,080 INFO src.serving.cassandra_writer - Cargando top_services_by_org_14d (target=astra, concurrency=32)
+2026-12-13 00:47:06,009 INFO src.serving.cassandra_writer - Carga top_services_by_org_14d: 15599 filas escritas, 0 fallidas en 8.56s
+2026-12-13 00:47:06,009 INFO pipeline - == serving: ok en 50.1s
+2026-12-13 00:47:07,521 INFO idempotence - bronze/billing_monthly: 240 filas
+2026-12-13 00:47:07,912 INFO idempotence - bronze/customers_orgs: 80 filas
+2026-12-13 00:47:08,274 INFO idempotence - bronze/marketing_touches: 1500 filas
+2026-12-13 00:47:08,625 INFO idempotence - bronze/nps_surveys: 92 filas
+2026-12-13 00:47:09,006 INFO idempotence - bronze/resources: 400 filas
+2026-12-13 00:47:09,349 INFO idempotence - bronze/support_tickets: 1000 filas
+2026-12-13 00:47:17,793 INFO idempotence - bronze/usage_events: 43200 filas
+2026-12-13 00:47:18,172 INFO idempotence - bronze/users: 800 filas
+2026-12-13 00:47:19,518 INFO idempotence - gold/cost_anomaly_mart: 37 filas
+2026-12-13 00:47:20,959 INFO idempotence - gold/genai_tokens_by_org_date: 1131 filas
+2026-12-13 00:47:22,419 INFO idempotence - gold/org_daily_usage_by_service: 11050 filas
+2026-12-13 00:47:22,709 INFO idempotence - gold/revenue_by_org_month: 240 filas
+2026-12-13 00:47:25,381 INFO idempotence - gold/tickets_by_org_date: 984 filas
+2026-12-13 00:47:27,978 INFO idempotence - gold/tickets_by_severity_date: 364 filas
+2026-12-13 00:47:29,436 INFO idempotence - gold/top_services_by_org_14d: 15599 filas
+2026-12-13 00:47:29,796 INFO idempotence - quarantine/silver/usage_events: 211 filas
+2026-12-13 00:47:30,107 INFO idempotence - silver/billing_monthly: 240 filas
+2026-12-13 00:47:30,327 INFO idempotence - silver/customers_orgs: 80 filas
+2026-12-13 00:47:30,539 INFO idempotence - silver/marketing_touches: 1500 filas
+2026-12-13 00:47:30,755 INFO idempotence - silver/nps_surveys: 92 filas
+2026-12-13 00:47:30,967 INFO idempotence - silver/orgs_scd2: 80 filas
+2026-12-13 00:47:31,174 INFO idempotence - silver/resources: 400 filas
+2026-12-13 00:47:31,380 INFO idempotence - silver/support_tickets: 1000 filas
+2026-12-13 00:47:32,827 INFO idempotence - silver/usage_events: 42989 filas
+2026-12-13 00:47:33,033 INFO idempotence - silver/users: 800 filas
+2026-12-13 00:47:38,247 INFO src.serving.cassandra_client - Sesión CQL abierta (target=astra, keyspace=cloud_analytics)
+2026-12-13 00:47:45,481 INFO idempotence - cassandra/cost_anomaly_mart: 37 filas
+2026-12-13 00:47:52,094 INFO idempotence - cassandra/genai_tokens_by_org_date: 1131 filas
+2026-12-13 00:48:08,244 INFO idempotence - cassandra/org_daily_usage_by_service: 11050 filas
+2026-12-13 00:48:23,573 INFO idempotence - cassandra/revenue_by_org_month: 240 filas
+2026-12-13 00:48:40,618 INFO idempotence - cassandra/tickets_by_org_date: 984 filas
+2026-12-13 00:48:43,991 INFO idempotence - cassandra/tickets_by_severity_date: 364 filas
+2026-12-13 00:49:00,084 INFO idempotence - cassandra/top_services_by_org_14d: 262 filas
+2026-12-13 00:49:00,429 INFO idempotence - Evidencia de idempotencia en /app/evidence/entrega-final/idempotencia.csv y /app/evidence/entrega-final/idempotencia.md

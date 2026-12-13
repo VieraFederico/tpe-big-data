@@ -1,0 +1,13 @@
+2026-12-13 00:41:10,545 INFO src.serving.evidence_params - Organización con más costo a 2025-08-31: org_chj755nf (1039.9834 USD)
+2026-12-13 00:41:10,787 INFO evidence_queries - Parámetros: {'org_id': 'org_chj755nf', 'from_date': '2025-08-18', 'to_date': '2025-08-31', 'as_of_date': '2025-08-31', 'n': 5, 'severity': 'critical', 'since_date': '2025-08-02', 'from_month': '2025-06-01', 'to_month': '2025-08-01'}
+2026-12-13 00:41:15,832 INFO src.serving.cassandra_client - Sesión CQL abierta (target=astra, keyspace=cloud_analytics)
+2026-12-13 00:41:16,277 INFO queries - Consulta q1_daily_usage_by_range: 59 filas en 0.441s
+2026-12-13 00:41:16,286 INFO queries - Evidencia guardada en evidence/entrega-final/queries/q1_daily_usage_by_range.txt y evidence/entrega-final/queries/q1_daily_usage_by_range.csv
+2026-12-13 00:41:16,714 INFO queries - Consulta q2_top_services_14d: 5 filas en 0.426s
+2026-12-13 00:41:16,723 INFO queries - Evidencia guardada en evidence/entrega-final/queries/q2_top_services_14d.txt y evidence/entrega-final/queries/q2_top_services_14d.csv
+2026-12-13 00:41:16,909 INFO queries - Consulta q3_critical_tickets_30d: 15 filas en 0.184s
+2026-12-13 00:41:16,917 INFO queries - Evidencia guardada en evidence/entrega-final/queries/q3_critical_tickets_30d.txt y evidence/entrega-final/queries/q3_critical_tickets_30d.csv
+2026-12-13 00:41:17,111 INFO queries - Consulta q4_revenue_by_month: 3 filas en 0.190s
+2026-12-13 00:41:17,119 INFO queries - Evidencia guardada en evidence/entrega-final/queries/q4_revenue_by_month.txt y evidence/entrega-final/queries/q4_revenue_by_month.csv
+2026-12-13 00:41:17,303 INFO queries - Consulta q5_genai_tokens_by_day: 12 filas en 0.180s
+2026-12-13 00:41:17,313 INFO queries - Evidencia guardada en evidence/entrega-final/queries/q5_genai_tokens_by_day.txt y evidence/entrega-final/queries/q5_genai_tokens_by_day.csv

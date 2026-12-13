@@ -137,7 +137,7 @@ Registro de las decisiones de diseño del proyecto y de dónde nos apartamos del
 - **Contexto**: La consigna sugiere particionar por fecha y/o service. Casi todas las consultas filtran por un rango de fechas, y hay 6 services en 60 días.
 - **Decisión**: Cada dataset se particiona por la fecha con la que se lo consulta o se lo reemplaza: maestros de Bronze por `ingest_date` (un snapshot por corrida), eventos de Bronze y Silver por `event_date`, `silver/billing_monthly` por `billing_month`, marts de Gold por `usage_date` o `as_of_date` y la quarantine por `ingest_date`. Los maestros de Silver y `orgs_scd2` no se particionan. Antes de escribir se agrupan las rows por la columna de partición (`REBALANCE`, o `repartition` en los micro-lotes) para dejar pocos archivos por partition. La tabla completa está en [docs/data-lake.md](docs/data-lake.md#datasets-y-particiones).
 - **Alternativas descartadas**: Partición por service (6 × 60 = 360 carpetas de unas 120 rows cada una: muchos archivos chicos que hacen más lenta la lectura). Particionar los maestros chicos de Silver (cientos de rows; una carpeta por valor no ayuda).
-- **Consecuencias**: Filtrar por service obliga a leer todas las fechas del rango, que con este volumen es barato. `evidence/entrega-2/storage.csv` muestra particiones, archivos y MB por dataset.
+- **Consecuencias**: Filtrar por service obliga a leer todas las fechas del rango, que con este volumen es barato. `evidence/entrega-final/storage.csv` muestra particiones, archivos y MB por dataset.
 - **Estado**: vigente
 
 ## D-13: Regla de costo híbrida

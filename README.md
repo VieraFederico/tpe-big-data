@@ -75,8 +75,8 @@ Desde la raíz del repo. Todos corren dentro del contenedor.
 | `./infra/run.sh query <archivo.cql> -p clave=valor` | Una consulta con parámetros propios; deja `.txt` y `.csv`. Ver [Serving](docs/serving.md#parámetros-en-la-línea-de-comandos). |
 | `./infra/run.sh check` | Prueba la conexión a Cassandra o AstraDB. |
 | `./infra/run.sh mapreduce-check` | Compara el mart diario hecho con MapReduce contra el de DataFrames. |
-| `./infra/run.sh idempotence` | Cuenta las rows del lake y de Cassandra, vuelve a correr todo el pipeline y compara. Deja `evidence/entrega-2/idempotencia.csv` y `.md`. |
-| `./infra/run.sh evidence` | Regenera toda la evidencia de la entrega en `evidence/entrega-2/`: `clean`, `run`, `mapreduce-check`, `queries`, `idempotence` y copia de conteos, tamaños, schemas, calidad, analítica y logs. **Borra el lake antes de empezar.** |
+| `./infra/run.sh idempotence` | Cuenta las rows del lake y de Cassandra, vuelve a correr todo el pipeline y compara. Deja `evidence/entrega-final/idempotencia.csv` y `.md`. |
+| `./infra/run.sh evidence` | Regenera toda la evidencia de la entrega en `evidence/entrega-final/`: `clean`, `run`, `mapreduce-check`, `queries`, `idempotence` y copia de conteos, tamaños, schemas, calidad, analítica y logs. **Borra el lake antes de empezar.** |
 | `./infra/run.sh test [args]` | Tests (los args van a pytest). |
 | `./infra/run.sh lint` | `ruff check`, `ruff format --check` y `mypy --strict`. |
 | `./infra/run.sh shell` | Terminal dentro del contenedor. |
@@ -108,8 +108,8 @@ Los tests de integración necesitan la Cassandra local levantada (`docker compos
 | Bronze no cambia al volver a correr `bronze_stream` | Es a propósito: el checkpoint recuerda qué archivos ya leyó. Para reprocesar desde cero, `./infra/run.sh clean` (borra lake y checkpoint juntos). |
 | Errores de columnas o paths después de actualizar el código | El lake se escribió con una versión anterior (por ejemplo, la quarantine antes iba en otra carpeta). `./infra/run.sh clean` y correr de nuevo; Landing no se toca. |
 | `queries` termina con código 1 | Gold no tiene datos para el 2025-08-31. Correr el pipeline completo antes. |
-| `idempotence` termina con código 1 | Algún conteo cambió entre la primera y la segunda corrida. `evidence/entrega-2/idempotencia.csv` muestra cuál (`igual = false`). |
-| `evidence` se corta a la mitad | Se corta en el primer paso que falla y deja el lake y `evidence/entrega-2/` a medias. El log del paso está en `evidence/logs/`; después de arreglarlo, volver a correr `evidence` entero (empieza borrando el lake). |
+| `idempotence` termina con código 1 | Algún conteo cambió entre la primera y la segunda corrida. `evidence/entrega-final/idempotencia.csv` muestra cuál (`igual = false`). |
+| `evidence` se corta a la mitad | Se corta en el primer paso que falla y deja el lake y `evidence/entrega-final/` a medias. El log del paso está en `evidence/logs/`; después de arreglarlo, volver a correr `evidence` entero (empieza borrando el lake). |
 | PowerShell no deja correr el script | `powershell -ExecutionPolicy Bypass -File .\infra\run.ps1 <comando>`. |
 
 ## Integrantes

@@ -50,7 +50,15 @@ DECISION_FIELDS = [
     "Consecuencias",
     "Estado",
 ]
-GOVERNANCE_SECTIONS = ["Controles", "Metadatos", "Linaje", "Responsables", "Acceso y secretos"]
+GOVERNANCE_SECTIONS = [
+    "Controles",
+    "Metadatos",
+    "Linaje",
+    "Responsables",
+    "Acceso y secretos",
+    "Seguridad",
+    "Observabilidad",
+]
 BACKLOG_SECTIONS = [
     "Obligatorio para la entrega final (2026-12-07)",
     "Deseable",
@@ -335,7 +343,7 @@ def test_la_matriz_no_tiene_rows_sin_componente_evidencia_o_estado():
     assert [row for row in rows if not re.match(r"(hecho|parcial|backlog)\b", row["Estado"])] == []
 
 
-def test_el_gobierno_tiene_cinco_secciones_y_el_linaje_de_cada_tabla():
+def test_el_gobierno_tiene_sus_secciones_y_el_linaje_de_cada_tabla():
     text = _read("docs/gobierno/README.md")
     lineage = _table_rows(_section(text, "Linaje"))
 

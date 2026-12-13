@@ -4,33 +4,46 @@ Trabajo Práctico Especial de 72.80 Big Data (ITBA, 2C 2026). Grupo 8.
 
 ## Qué es
 
-Un pipeline en PySpark que toma los datos crudos de un proveedor de nube (eventos de uso, clientes, facturación, tickets) y los lleva hasta Cassandra/AstraDB para que FinOps los consulte. Los eventos entran a Bronze con Structured Streaming y los siete CSV de maestros por batch; Silver aplica las reglas de calidad (lo que no sirve va a quarantine con su motivo), Gold arma los marts después de comprobar que no se perdió ninguna row en el camino, y el step `serving` los publica en Cassandra. El diseño original está en el [informe de la entrega 1](docs/TPE%20Big%20Data%20-%20Grupo%208%202C%202026.pdf); lo que vale hoy es lo que está en este repo: [decisiones](DECISIONS.md), [documentación](docs/README.md) y [evidencia](evidence/README.md).
+Un pipeline en PySpark que toma los datos crudos de un proveedor de nube (eventos de uso, clientes, facturación, tickets) y los lleva hasta Cassandra/AstraDB para que FinOps, Soporte y Producto los consulten. Los eventos entran a Bronze con Structured Streaming y los siete CSV de maestros por batch; Silver aplica las reglas de calidad (lo que no sirve va a quarantine con su motivo), Gold arma los marts después de comprobar que no se perdió ninguna row en el camino, y el step `serving` los publica en Cassandra. El diseño original está en el [informe de la entrega 1](docs/TPE%20Big%20Data%20-%20Grupo%208%202C%202026.pdf); lo que vale hoy es lo que está en este repo: [decisiones](DECISIONS.md), [documentación](docs/README.md) y [evidencia](evidence/README.md).
 
-## Estado de la entrega 2
+## Estado de la entrega final
 
-Checklist de la consigna (sección 9.2) y dónde se ve cada ítem. La relación completa con el código está en la [matriz de requisitos](docs/matriz-requisitos.md).
+Checklist de la consigna (sección 9.3) y dónde se ve cada ítem. La evidencia sale de una corrida completa contra AstraDB del 2026-12-13 ([índice](evidence/entrega-final/README.md)). La relación con el código, y el checklist de la entrega 2, están en la [matriz de requisitos](docs/matriz-requisitos.md).
 
 | Ítem de la consigna | Dónde se ve |
 | :--- | :--- |
-| Correcciones de la primera entrega | [Plan de correcciones](docs/plan-correcciones.md) |
-| Arquitectura actualizada | [Diagramas](docs/diagramas/arquitectura.md) |
-| Tres maestros batch en Bronze | [Data lake](docs/data-lake.md#datasets-y-particiones), [`conteos.csv`](evidence/entrega-2/conteos.csv) |
-| Streaming con esquema, watermark, dedupe, late data y checkpoint | [`src/bronze/streaming/ingest.py`](src/bronze/streaming/ingest.py), [`DECISIONS.md`](DECISIONS.md) D-11 |
-| Silver para eventos y al menos un maestro | [Diccionario de datos](docs/diccionario-datos.md#silver) |
-| Tres features calculadas | [`gold/org_daily_usage_by_service`](docs/diccionario-datos.md#goldorg_daily_usage_by_service) |
-| Tres reglas de calidad y quarantine | [Catálogo de calidad](docs/calidad.md), [`evidence/entrega-2/quality/`](evidence/entrega-2/quality/) |
-| Mart `org_daily_usage_by_service` en Gold | [Diccionario de datos](docs/diccionario-datos.md#gold), [MapReduce](docs/mapreduce.md) |
-| Keyspace y tabla Cassandra/AstraDB poblada | [Serving](docs/serving.md#evidencia-de-la-entrega-2) |
-| Dos consultas CQL con resultados | [`evidence/entrega-2/queries/`](evidence/entrega-2/queries/) |
-| Analítica (detección de anomalías) | [Analítica](docs/analitica.md) |
-| Idempotencia demostrada | [`evidence/entrega-2/idempotencia.md`](evidence/entrega-2/idempotencia.md) |
-| Gobierno preliminar | [Gobierno](docs/gobierno/README.md) |
-| README Quickstart, logs y evidencias | [Quickstart](#quickstart-con-docker), [índice de evidencia](evidence/entrega-2/README.md) |
-| Backlog final priorizado | [Backlog](docs/backlog.md) |
+| Pipeline completo batch y streaming | [Arquitectura](docs/diagramas/arquitectura.md), [log de la corrida](evidence/entrega-final/logs/pipeline_20261213T003520Z-cd6e2d.log) |
+| Data Lake y arquitectura final consistentes | [Data lake](docs/data-lake.md) (zonas, particiones, promoción y evolución de esquema), [`storage.csv`](evidence/entrega-final/storage.csv) |
+| Marts Gold para los dominios requeridos | [Diccionario de datos](docs/diccionario-datos.md#gold), [`conteos.csv`](evidence/entrega-final/conteos.csv) |
+| Cinco consultas obligatorias desde Cassandra/AstraDB | [Serving](docs/serving.md#evidencia-de-la-entrega-final), [`evidence/entrega-final/queries/`](evidence/entrega-final/queries/) |
+| Analítica o ML integrado | [Analítica](docs/analitica.md), [`anomaly_summary.csv`](evidence/entrega-final/analytics/anomaly_summary.csv) |
+| Calidad, quarantine, metadatos, linaje, seguridad y observabilidad | [Catálogo de calidad](docs/calidad.md), [Gobierno](docs/gobierno/README.md), [`quality/`](evidence/entrega-final/quality/) |
+| Idempotencia, pruebas, configuración externa y manejo de errores | [`idempotencia.md`](evidence/entrega-final/idempotencia.md), [Tests](tests/README.md), [`config/`](config/README.md), [Problemas comunes](#problemas-comunes) |
+| Repositorio final sin secretos | [Acceso y secretos](docs/gobierno/README.md#acceso-y-secretos) |
+| README Quickstart validado desde un entorno limpio | [Quickstart](#quickstart-con-docker), [Requisitos y versiones](#requisitos-y-versiones) |
+| Documentación técnica y diccionario de datos | [Documentación](docs/README.md), [Diccionario de datos](docs/diccionario-datos.md), [Decisiones](DECISIONS.md) |
+| Presentación ejecutiva | Pendiente ([backlog](docs/backlog.md)) |
+| Video explicativo | Pendiente ([backlog](docs/backlog.md)) |
+| Demostración y defensa oral preparadas | Pendiente ([backlog](docs/backlog.md)) |
+
+## Requisitos y versiones
+
+| Herramienta | Versión | Dónde se fija |
+| :--- | :--- | :--- |
+| Docker con Compose v2 | Compose 2.20 o posterior (usa `depends_on.required`) | Docker Desktop en Mac y Windows |
+| Python | 3.11 | Imagen `python:3.11-slim-bookworm` ([`infra/Dockerfile`](infra/Dockerfile)) |
+| Java | OpenJDK 17 (JRE) | [`infra/Dockerfile`](infra/Dockerfile) |
+| PySpark | 3.5.3 | [`config/requirements.txt`](config/requirements.txt) |
+| cassandra-driver | 3.29.2 | [`config/requirements.txt`](config/requirements.txt) |
+| python-dotenv | 1.0.1 | [`config/requirements.txt`](config/requirements.txt) |
+| Cassandra local | 4.1 | [`infra/docker-compose.yml`](infra/docker-compose.yml) |
+| pytest, ruff, mypy | 8.3.3, 0.7.4, 1.13.0 | [`config/requirements-dev.txt`](config/requirements-dev.txt) |
+
+Todo corre dentro del contenedor, así que en la máquina solo hace falta Docker. AstraDB es opcional; la evidencia de la entrega final se corrió contra un AstraDB con Cassandra 4.0. Colab usa su propio Python y Java ([`notebooks/README.md`](notebooks/README.md)).
 
 ## Quickstart con Docker
 
-Hace falta Docker con Compose v2 (Docker Desktop en Mac y Windows). No hacen falta credenciales: por defecto el serving es una Cassandra local que levanta el mismo script.
+Hace falta Docker con Compose v2 (Docker Desktop en Mac y Windows; versiones en [Requisitos y versiones](#requisitos-y-versiones)). No hacen falta credenciales: por defecto el serving es una Cassandra local que levanta el mismo script.
 
 ```bash
 git clone https://github.com/VieraFederico/tpe-big-data.git
@@ -95,6 +108,18 @@ Más detalle de la infraestructura en [`infra/README.md`](infra/README.md).
 ```
 
 Los tests de integración necesitan la Cassandra local levantada (`docker compose -f infra/docker-compose.yml --profile local up -d --wait cassandra`) y usan un keyspace propio, así que no tocan `cloud_analytics` ni Astra. [`tests/test_docs.py`](tests/test_docs.py) revisa la documentación: links relativos que no apuntan a nada, READMEs vacíos y las secciones de este README. Más en [`tests/README.md`](tests/README.md).
+
+## Limitaciones
+
+- **Stream por corrida, no continuo.** `bronze_stream` procesa los archivos nuevos y termina (`availableNow`), y Gold se actualiza en la corrida siguiente: es near real-time por corrida, no por evento (D-10, D-11).
+- **Watermark del dataset.** Los 61 días existen por cómo vino el dataset de la cátedra; en producción serían horas (D-24).
+- **Recálculo completo.** Silver y Gold se recalculan enteros en cada corrida. Con este volumen tarda unos minutos; con más datos habría que recalcular solo las fechas afectadas (D-15, D-22).
+- **Cassandra no borra.** La carga es por upsert: una key que desaparece de Gold queda en la tabla y un null no pisa un valor anterior (D-09, D-21).
+- **Snapshot actual de los maestros.** Los eventos se enriquecen con la versión actual de cada org, aunque `orgs_scd2` guarda la historia (D-19, D-23).
+- **Retención manual.** Nada se borra solo; Landing se puede reprocesar entera (D-25).
+- **Analítica estadística.** Las anomalías son p99 × 3 por service, sin modelos entrenados ni etiquetas para medir aciertos ([limitaciones](docs/analitica.md#limitaciones)).
+- **Spark local.** Corre en un solo contenedor; no se probó en un cluster.
+- **Cassandra local sin autenticación.** Es solo para desarrollo y tests ([gobierno](docs/gobierno/README.md#acceso-y-secretos)).
 
 ## Problemas comunes
 

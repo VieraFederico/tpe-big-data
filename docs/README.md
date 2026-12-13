@@ -11,7 +11,7 @@ Documentación técnica del pipeline. Las decisiones están en [`DECISIONS.md`](
 | [diccionario-datos.md](diccionario-datos.md) | Columnas, tipos y grain de cada dataset de Bronze, Silver, Gold y quarantine, de los manifests y de las tablas de Cassandra/AstraDB. |
 | [calidad.md](calidad.md) | Qué reglas de calidad hay en cada capa, qué hace cada una y cuántas rows afecta. |
 | [mapreduce.md](mapreduce.md) | El mart diario como job MapReduce (map → shuffle → reduce) y cómo se comprueba que da lo mismo que la versión con DataFrames. |
-| [analitica.md](analitica.md) | Detección de anomalías de cost diario: método, resumen de la corrida y calibración del multiplier. |
+| [analitica.md](analitica.md) | Detección de anomalías de cost diario: método, resumen de la corrida, calibración del multiplier y limitaciones. |
 | [serving.md](serving.md) | Tablas de Cassandra/AstraDB pensadas desde las consultas, carga con upsert y gate de publicación, cómo configurar Astra y correr las consultas, evidencia y límites. |
 | [gobierno/README.md](gobierno/README.md) | Controles, metadatos, linaje, responsables y acceso (gobierno preliminar). |
 | [plan-correcciones.md](plan-correcciones.md) | Qué se corrigió de la entrega 1 y dónde se apartó la implementación del informe. |

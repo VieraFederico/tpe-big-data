@@ -31,12 +31,14 @@ PENDING = "pendiente de corrida"
 
 README_SECTIONS = [
     "Qué es",
-    "Estado de la entrega 2",
+    "Estado de la entrega final",
+    "Requisitos y versiones",
     "Quickstart con Docker",
     "Alternativa: Google Colab",
     "Mapa del repositorio",
     "Comandos",
     "Tests",
+    "Limitaciones",
     "Problemas comunes",
     "Integrantes",
 ]
@@ -257,7 +259,7 @@ def test_el_readme_tiene_las_secciones_en_orden():
 
 
 def test_cada_item_del_estado_de_la_entrega_tiene_donde_verse():
-    rows = _table_rows(_section(_read("README.md"), "Estado de la entrega 2"))
+    rows = _table_rows(_section(_read("README.md"), "Estado de la entrega final"))
 
     assert len(rows) >= 13
     assert [

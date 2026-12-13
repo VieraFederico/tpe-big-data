@@ -1,6 +1,26 @@
 # Matriz requisito → componente → evidencia
 
-Qué parte del código resuelve cada ítem de la consigna y cada requisito del informe, cómo se comprueba y en qué estado está. Estados: `hecho`, `parcial` (funciona pero falta una parte, que está en el [backlog](backlog.md)) y `backlog`. La evidencia de la corrida de entrega está en [`evidence/entrega-2/`](../evidence/entrega-2/README.md).
+Qué parte del código resuelve cada ítem de la consigna y cada requisito del informe, cómo se comprueba y en qué estado está. Estados: `hecho`, `parcial` (funciona pero falta una parte, que está en el [backlog](backlog.md)) y `backlog`. La evidencia de la entrega final está en [`evidence/entrega-final/`](../evidence/entrega-final/README.md) y la de la entrega 2, en [`evidence/entrega-2/`](../evidence/entrega-2/README.md).
+
+## Checklist de la entrega final
+
+Ítems de la sección 9.3 de la consigna.
+
+| Ítem | Componente | Evidencia | Estado |
+| :--- | :--- | :--- | :--- |
+| Pipeline completo batch y streaming | [`src/pipeline.py`](../src/pipeline.py): `bronze_batch`, `bronze_stream`, `silver`, `gold`, `serving` | [Log de la corrida](../evidence/entrega-final/logs/pipeline_20261213T003520Z-cd6e2d.log), [`conteos.csv`](../evidence/entrega-final/conteos.csv) | hecho |
+| Data Lake y arquitectura final consistentes | [`src/common/lake.py`](../src/common/lake.py), diagramas en Mermaid | [data-lake.md](data-lake.md) (promoción y evolución de esquema), [diagramas/arquitectura.md](diagramas/arquitectura.md) (versión 3), [`storage.csv`](../evidence/entrega-final/storage.csv) | hecho |
+| Marts Gold para los dominios requeridos | [`src/gold/marts.py`](../src/gold/marts.py), [`src/gold/domain_marts.py`](../src/gold/domain_marts.py), [`src/gold/anomalies.py`](../src/gold/anomalies.py) | [Diccionario](diccionario-datos.md#gold), [`tests/test_gold_domain_marts.py`](../tests/test_gold_domain_marts.py), D-26, D-27 | hecho |
+| Cinco consultas obligatorias desde Cassandra/AstraDB | DDL en [`src/serving/cql/schema/`](../src/serving/cql/schema/), consultas en [`src/serving/cql/queries/`](../src/serving/cql/queries/) | [Consultas en AstraDB](../evidence/entrega-final/README.md#consultas), [serving.md](serving.md#diseño-query-first), D-28 | hecho |
+| Analítica o ML integrado | [`src/gold/anomalies.py`](../src/gold/anomalies.py) dentro del step `gold` | [analitica.md](analitica.md) (método, calibración y limitaciones), [`anomaly_summary.csv`](../evidence/entrega-final/analytics/anomaly_summary.csv) | hecho |
+| Calidad, quarantine, metadatos, linaje, seguridad y observabilidad | [`src/quality/`](../src/quality/), gates de `gold` y `serving`, columnas técnicas, manifests | [calidad.md](calidad.md), [gobierno](gobierno/README.md), [`quality/`](../evidence/entrega-final/quality/) | parcial: falta ampliar seguridad y observabilidad en gobierno |
+| Idempotencia, pruebas, configuración externa y manejo de errores | [`src/evidence/idempotence.py`](../src/evidence/idempotence.py), [`tests/`](../tests/), [`config/.env.example`](../config/.env.example), excepciones de [`src/serving/errors.py`](../src/serving/errors.py) y del gate | [`idempotencia.md`](../evidence/entrega-final/idempotencia.md), [`tests/README.md`](../tests/README.md), [`config/README.md`](../config/README.md) | hecho |
+| Repositorio final sin secretos | `.gitignore` de `config/.env` y `secrets/`; limpieza de logs en [`src/evidence/collect.py`](../src/evidence/collect.py) | [Acceso y secretos](gobierno/README.md#acceso-y-secretos) | hecho |
+| README Quickstart validado desde un entorno limpio | [`README.md`](../README.md), [`infra/run.sh`](../infra/run.sh) | [Quickstart](../README.md#quickstart-con-docker), [corrida de entrega](../evidence/entrega-final/README.md) | parcial: falta que otro integrante lo corra desde un clon limpio |
+| Documentación técnica y diccionario de datos | Documentación versionada | [docs/README.md](README.md), [diccionario-datos.md](diccionario-datos.md), [`DECISIONS.md`](../DECISIONS.md), [`tests/test_docs.py`](../tests/test_docs.py) | hecho |
+| Presentación ejecutiva | Material de defensa | [backlog](backlog.md) | backlog |
+| Video explicativo | Material de defensa | [backlog](backlog.md) | backlog |
+| Demostración y defensa oral preparadas | Material de defensa | [backlog](backlog.md) | backlog |
 
 ## Checklist de la entrega 2
 

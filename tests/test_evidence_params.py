@@ -6,7 +6,7 @@ import pytest
 from src.common.lake import write_dataset
 from src.config import Zone
 from src.serving import evidence_params
-from src.serving.evidence_params import NoRowsForAnchorError, compute
+from src.serving.evidence_params import NoRowsForAnchorError, compute, first_of_month
 
 TOP_SCHEMA = (
     "org_id string, service string, as_of_date date, window_start_date date, rank int, "
@@ -14,6 +14,12 @@ TOP_SCHEMA = (
 )
 ANCHOR = date(2025, 8, 31)
 DAY_BEFORE = date(2025, 8, 30)
+FIXED_PARAMS = {
+    "severity": "critical",
+    "since_date": "2025-08-02",
+    "from_month": "2025-06-01",
+    "to_month": "2025-08-01",
+}
 
 
 def _write_top(spark, settings, rows):
@@ -49,6 +55,7 @@ def test_elige_la_organizacion_con_mas_costo_a_la_fecha_de_corte(spark, settings
         "to_date": "2025-08-31",
         "as_of_date": "2025-08-31",
         "n": 5,
+        **FIXED_PARAMS,
     }
 
 
@@ -95,6 +102,7 @@ def test_main_imprime_los_parametros_como_json(spark, settings, cli, capsys):
         "to_date": "2025-08-31",
         "as_of_date": "2025-08-31",
         "n": 5,
+        **FIXED_PARAMS,
     }
 
 
@@ -107,3 +115,15 @@ def test_main_sin_filas_para_la_fecha_de_corte_sale_con_1(spark, settings, cli, 
     assert exit_code == 1
     assert captured.out == ""
     assert "no tiene filas" in captured.err
+
+
+@pytest.mark.parametrize(
+    ("day", "months_back", "expected"),
+    [
+        (date(2025, 8, 31), 0, date(2025, 8, 1)),
+        (date(2025, 8, 31), 2, date(2025, 6, 1)),
+        (date(2025, 2, 15), 3, date(2024, 11, 1)),
+    ],
+)
+def test_first_of_month_cruza_anios(day, months_back, expected):
+    assert first_of_month(day, months_back) == expected

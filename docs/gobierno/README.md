@@ -33,15 +33,19 @@ Las columnas de cada dataset están en el [diccionario de datos](../diccionario-
 
 ## Linaje
 
-Las tres tablas de Cassandra salen de los eventos de uso; `customers_orgs` y `resources` entran como enriquecimiento en Silver.
+Las tablas de uso, top, anomalías y GenAI salen de los eventos de uso, con `customers_orgs` y `resources` como enriquecimiento en Silver; la de revenue sale de `billing_monthly` y las de tickets, de `support_tickets`.
 
 | Tabla de Cassandra | Gold | Silver | Bronze | Landing |
 | :--- | :--- | :--- | :--- | :--- |
 | `org_daily_usage_by_service` | `gold/org_daily_usage_by_service` | `silver/usage_events` (+ `silver/customers_orgs`, `silver/resources`) | `bronze/usage_events` (+ `bronze/customers_orgs`, `bronze/resources`) | `usage_events_stream/*.jsonl` (+ `customers_orgs.csv`, `resources.csv`) |
 | `top_services_by_org_14d` | `gold/top_services_by_org_14d`, desde `gold/org_daily_usage_by_service` | `silver/usage_events` | `bronze/usage_events` | `usage_events_stream/*.jsonl` |
 | `cost_anomaly_mart` | `gold/cost_anomaly_mart`, desde `gold/org_daily_usage_by_service` | `silver/usage_events` | `bronze/usage_events` | `usage_events_stream/*.jsonl` |
+| `genai_tokens_by_org_date` | `gold/genai_tokens_by_org_date` | `silver/usage_events` (solo `service = genai`) | `bronze/usage_events` | `usage_events_stream/*.jsonl` |
+| `revenue_by_org_month` | `gold/revenue_by_org_month` | `silver/billing_monthly` | `bronze/billing_monthly` | `billing_monthly.csv` |
+| `tickets_by_org_date` | `gold/tickets_by_org_date` | `silver/support_tickets` | `bronze/support_tickets` | `support_tickets.csv` |
+| `tickets_by_severity_date` | `gold/tickets_by_severity_date` | `silver/support_tickets` | `bronze/support_tickets` | `support_tickets.csv` |
 
-Para rastrear una row de Cassandra hacia atrás: su `run_id` es la corrida de `gold`, y `_manifests/gold.json` de esa corrida tiene en `inputs` los `run_id` de Bronze y Silver que usó. Con la key (`org_id`, fecha, `service`) se llega a los eventos de `silver/usage_events`, y cada uno tiene su `source_file` en Landing. Gold no guarda `source_file` porque cada row resume eventos de varios archivos.
+Para rastrear una row de Cassandra hacia atrás: su `run_id` es la corrida de `gold`, y `_manifests/gold.json` de esa corrida tiene en `inputs` los `run_id` de Bronze y Silver que usó. Con la key (`org_id`, fecha, `service`) se llega a los eventos de `silver/usage_events`, y cada uno tiene su `source_file` en Landing. Igual con revenue (`org_id`, `month`) hacia `silver/billing_monthly` y con tickets (`org_id` o `severity`, `ticket_date`) hacia `silver/support_tickets`. Gold no guarda `source_file` porque cada row resume eventos de varios archivos.
 
 ## Responsables
 

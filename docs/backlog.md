@@ -6,13 +6,12 @@ Lo que falta después de la entrega 2, en las tres categorías que pide la consi
 
 | Ítem | Prioridad | Estimación | Origen |
 | :--- | :--- | ---: | :--- |
-| Mart `revenue_by_org_month`, su tabla en Cassandra y la consulta 4 (revenue mensual con créditos e impuestos en USD) | alta | 7 | Consigna 7.3 y 7.4; informe 1.3 |
-| Mart `tickets_by_org_date`, su tabla y la consulta 3 (tickets críticos y tasa de SLA breach por día, últimos 30 días) | alta | 7 | Consigna 7.3 y 7.4; informe 1.3 |
-| Mart `genai_tokens_by_org_date`, su tabla y la consulta 5 (tokens GenAI y cost estimado por día) | alta | 6 | Consigna 7.3 y 7.4; informe 1.3 |
 | Presentación ejecutiva | alta | 10 | Consigna 7.5 |
 | Video explicativo | alta | 6 | Consigna 7.5 |
 | Defensa oral remota (demo y respuesta técnica) | alta | 8 | Consigna 7.5 |
 | Seguridad y observabilidad del gobierno (más allá del preliminar) | media | 4 | Consigna 7.2, ítem 7 |
+
+Cerrado el 2026-12-12: los marts `revenue_by_org_month`, `tickets_by_org_date` y `genai_tokens_by_org_date`, sus tablas y las consultas 3 a 5 (D-26 a D-28).
 
 ## Deseable
 

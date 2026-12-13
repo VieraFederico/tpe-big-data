@@ -6,7 +6,7 @@
 | [`cassandra_client.py`](cassandra_client.py) | Sesión contra la Cassandra local o AstraDB según `SERVING_TARGET`. |
 | [`astra_bundle.py`](astra_bundle.py) | Descarga del secure connect bundle de Astra a `secrets/`. |
 | [`queries.py`](queries.py) | CLI de `./infra/run.sh query`: corre un `.cql` con parámetros y guarda `.txt` y `.csv`. |
-| [`evidence_params.py`](evidence_params.py) | Elige la org y las fechas de las consultas 1 y 2 desde Gold. |
+| [`evidence_params.py`](evidence_params.py) | Elige la org y las fechas de las consultas 1 a 5 desde Gold. |
 | [`check_connection.py`](check_connection.py) | `./infra/run.sh check`. |
 | [`errors.py`](errors.py) | Errores del serving. |
 | [`cql/schema/`](cql/schema/) | Un DDL por mart. |

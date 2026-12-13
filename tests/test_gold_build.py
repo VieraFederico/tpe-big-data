@@ -17,12 +17,30 @@ SILVER_EVENTS_SCHEMA = (
     "requests double, cpu_hours double, storage_gb_hours double, carbon_kg double, "
     "genai_tokens bigint, is_cost_anomaly boolean"
 )
-MARTS = {
+SILVER_BILLING_SCHEMA = (
+    "invoice_id string, org_id string, month date, subtotal double, credits double, "
+    "taxes double, currency string, exchange_rate_to_usd double, revenue_usd double, "
+    "dq_flags array<string>"
+)
+SILVER_TICKETS_SCHEMA = (
+    "ticket_id string, org_id string, severity string, created_at date, resolved_at date, "
+    "csat double, sla_breached boolean"
+)
+EVENT_MARTS = {
     "org_daily_usage_by_service": "usage_date",
     "top_services_by_org_14d": "as_of_date",
     "cost_anomaly_mart": "usage_date",
+    "genai_tokens_by_org_date": "usage_date",
+}
+MARTS = {
+    **EVENT_MARTS,
+    "revenue_by_org_month": "month",
+    "tickets_by_org_date": "ticket_date",
+    "tickets_by_severity_date": "ticket_date",
 }
 FIRST_DAY = date(2025, 8, 1)
+BILLING_MONTH = date(2025, 6, 1)
+TICKET_DAY = date(2025, 7, 15)
 
 
 @pytest.fixture
@@ -34,12 +52,35 @@ def _silver_events(first_day):
     # compute tiene un pico de 400 el 1/8 y después 1..100; storage cuesta 2 todos los días.
     days = [FIRST_DAY + timedelta(days=index) for index in range(101)]
     costs = {"compute": [400, *range(1, 101)], "storage": [2] * 101}
-    return [
+    events = [
         ("org_a", service, day, float(cost), 1.0, 0.0, 0.0, None, None, False)
         for service, service_costs in costs.items()
         for day, cost in zip(days, service_costs, strict=True)
         if day >= first_day
     ]
+    genai_day = max(first_day, FIRST_DAY + timedelta(days=5))
+    events.append(("org_a", "genai", genai_day, 3.0, 1.0, 0.0, 0.0, 0.1, 1500, False))
+    return events
+
+
+def _write_silver_masters(spark, lake):
+    billing = spark.createDataFrame(
+        [
+            ("inv_1", "org_a", BILLING_MONTH, 100.0, 10.0, 21.0, "USD", 1.0, 111.0, []),
+            ("inv_2", "org_b", BILLING_MONTH, 200.0, 0.0, 42.0, "EUR", 1.1, 266.2, []),
+        ],
+        SILVER_BILLING_SCHEMA,
+    )
+    billing.write.mode("overwrite").parquet(dataset_path(lake, Zone.SILVER, "billing_monthly"))
+    tickets = spark.createDataFrame(
+        [
+            ("t1", "org_a", "critical", TICKET_DAY, None, None, True),
+            ("t2", "org_b", "critical", TICKET_DAY, TICKET_DAY, 4.0, False),
+            ("t3", "org_a", "low", TICKET_DAY, TICKET_DAY, 5.0, False),
+        ],
+        SILVER_TICKETS_SCHEMA,
+    )
+    tickets.write.mode("overwrite").parquet(dataset_path(lake, Zone.SILVER, "support_tickets"))
 
 
 def _consistent_lake(spark, lake, first_day=FIRST_DAY):
@@ -53,6 +94,7 @@ def _consistent_lake(spark, lake, first_day=FIRST_DAY):
     ids.write.mode("overwrite").parquet(dataset_path(lake, Zone.BRONZE, USAGE_EVENTS.name))
     silver = spark.createDataFrame(events, SILVER_EVENTS_SCHEMA)
     silver.write.mode("overwrite").parquet(dataset_path(lake, Zone.SILVER, USAGE_EVENTS.name))
+    _write_silver_masters(spark, lake)
     counts = {
         "bronze_rows": len(events),
         "silver_rows": len(events),
@@ -86,9 +128,13 @@ def test_lake_consistente_escribe_los_tres_marts_y_el_manifiesto(spark, lake):
         assert marts[mart] == rows.count()
         assert {row.run_id for row in rows.select("run_id").collect()} == {lake.run_id}
     assert marts == {
-        "org_daily_usage_by_service": 202,
-        "top_services_by_org_14d": 202,
+        "org_daily_usage_by_service": 203,
+        "top_services_by_org_14d": 216,
         "cost_anomaly_mart": 1,
+        "revenue_by_org_month": 2,
+        "tickets_by_org_date": 3,
+        "tickets_by_severity_date": 2,
+        "genai_tokens_by_org_date": 1,
     }
 
 
@@ -115,11 +161,15 @@ def test_anomaly_summary_coincide_con_el_mart_de_anomalias(spark, lake):
         summary = {row["service"]: row for row in csv.DictReader(csv_file)}
     anomalies = spark.read.parquet(dataset_path(lake, Zone.GOLD, "cost_anomaly_mart"))
 
-    assert set(summary) == {"compute", "storage"}
+    assert set(summary) == {"compute", "storage", "genai"}
     assert len(summary["compute"]) == 7
     for service, row in summary.items():
         assert int(row["anomalies_p99"]) == anomalies.filter(f"service = '{service}'").count()
-        assert int(row["days_rows"]) == 101
+    assert {service: int(row["days_rows"]) for service, row in summary.items()} == {
+        "compute": 101,
+        "storage": 101,
+        "genai": 1,
+    }
 
 
 def test_dos_corridas_dan_lo_mismo_y_no_quedan_fechas_viejas(spark, lake):
@@ -134,7 +184,7 @@ def test_dos_corridas_dan_lo_mismo_y_no_quedan_fechas_viejas(spark, lake):
     _consistent_lake(spark, lake, first_day=FIRST_DAY + timedelta(days=1))
     build.run(spark, replace(lake, run_id="tercera"))
 
-    for mart, partition in MARTS.items():
+    for mart, partition in EVENT_MARTS.items():
         assert f"{partition}={FIRST_DAY}" not in _partitions(lake, mart)
     assert _partitions(lake, "org_daily_usage_by_service")
     assert _partitions(lake, "top_services_by_org_14d")

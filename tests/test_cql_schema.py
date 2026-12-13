@@ -89,6 +89,10 @@ EXPECTED_KEYS = {
     "org_daily_usage_by_service": (("org_id",), (("usage_date", "DESC"), ("service", "ASC"))),
     "top_services_by_org_14d": (("org_id", "as_of_date"), (("rank", "ASC"),)),
     "cost_anomaly_mart": (("org_id",), (("usage_date", "DESC"), ("service", "ASC"))),
+    "revenue_by_org_month": (("org_id",), (("month", "DESC"),)),
+    "tickets_by_org_date": (("org_id",), (("ticket_date", "DESC"), ("severity", "ASC"))),
+    "tickets_by_severity_date": (("severity",), (("ticket_date", "DESC"),)),
+    "genai_tokens_by_org_date": (("org_id",), (("usage_date", "DESC"),)),
 }
 
 

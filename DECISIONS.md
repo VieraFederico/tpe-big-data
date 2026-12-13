@@ -7,8 +7,8 @@ Registro de las decisiones de diseño del proyecto y de dónde nos apartamos del
 | Arquitectura y entorno | D-10 (patrón híbrido), D-11 (watermark), D-15 (recálculo completo), D-20 (Docker) |
 | Data lake | D-12 (particiones), D-16 (quarantine por capa), D-19 (snapshot de maestros) |
 | Calidad | D-13 (regla de costo), D-14 (`value` como texto), D-17 (tipo de cambio) |
-| Gold y analítica | D-01 (gate), D-02 (top 14 días), D-03 (`usage_date`), D-04 (umbral de anomalías), D-05 (MapReduce), D-18 (métricas como columnas) |
-| Serving | D-06, D-07, D-08 (primary keys), D-09 (carga por upsert) |
+| Gold y analítica | D-01 (gate), D-02 (top 14 días), D-03 (`usage_date`), D-04 (umbral de anomalías), D-05 (MapReduce), D-18 (métricas como columnas), D-26 (marts de revenue, tickets y GenAI), D-27 (tickets por severidad) |
+| Serving | D-06, D-07, D-08, D-28 (primary keys), D-09 (carga por upsert) |
 
 ## D-01: Gate de reconciliation antes de escribir Gold
 
@@ -210,6 +210,44 @@ Registro de las decisiones de diseño del proyecto y de dónde nos apartamos del
 - **Decisión**: El entorno de referencia es la imagen de [`infra/Dockerfile`](infra/Dockerfile) (Python 3.11, Java 17 y las versiones fijas de `config/requirements.txt`) con una Cassandra 4.1 local en `docker-compose.yml`. Todo se corre con `./infra/run.sh` o `.\infra\run.ps1`. Colab queda como alternativa contra AstraDB.
 - **Alternativas descartadas**: Solo Colab (no reproducible, sin Cassandra local). Instalar todo en la máquina de cada uno (versiones distintas de Java y Spark).
 - **Consecuencias**: Para el Quickstart alcanza con Docker. El mismo código corre en los dos entornos; lo que cambia son las variables de `config/.env`.
+- **Estado**: vigente
+
+## D-26: Marts de revenue, tickets y GenAI
+
+- **Fecha**: 2026-12-12
+- **Contexto**: La entrega final pide los marts `revenue_by_org_month` (`org_id`, mes), `tickets_by_org_date` (`org_id`, fecha, severidad) y `genai_tokens_by_org_date` (`org_id`, fecha) para las consultas 4, 3 y 5. Hay que fijar qué fecha usan los tickets, cómo se informa el tipo de cambio y qué es el "costo estimado" de GenAI.
+- **Decisión**: Los tres salen de Silver en el step `gold` ([`src/gold/domain_marts.py`](src/gold/domain_marts.py)), después del gate, y se recalculan completos como los demás.
+  - `revenue_by_org_month` suma por `(org_id, month)` el subtotal, los créditos, los impuestos y el revenue en USD de `silver/billing_monthly` (créditos null ya pasados a 0). `exchange_rate_to_usd` es el tipo de cambio efectivo del mes, ponderado por el total en moneda local, y queda null si el mes mezcla monedas. `fx_flagged_invoices` cuenta las facturas con `FX_USD_NOT_ONE` (D-17).
+  - `tickets_by_org_date` usa como fecha el día de alta (`created_at`, columna `ticket_date`). `sla_breach_rate = sla_breached_tickets / tickets`, `open_tickets` son los que no tienen `resolved_at` y `avg_csat` ignora los tickets sin CSAT.
+  - `genai_tokens_by_org_date` toma los eventos con `service = genai`. `genai_cost_usd` es el costo de todos ellos; `genai_tokens` es null si ese día solo hubo eventos v1. `cost_per_1k_tokens_usd` divide solo el costo de los eventos que traen tokens por sus tokens.
+- **Alternativas descartadas**: Fecha de resolución para los tickets (los abiertos no tendrían fecha). Promediar el tipo de cambio sin ponderar (una factura chica pesaría igual que una grande). Derivar GenAI del mart diario (no separa el costo de los eventos con tokens del de los v1). Estimar los tokens de los eventos v1 (no hay de dónde sacarlos sin inventar).
+- **Consecuencias**: Las tres consultas salen de una partition cada una. Con el dataset del repo hay una factura por org y mes, así que el tipo de cambio efectivo es el de la factura. El costo por 1k tokens solo existe en los días con eventos v2.
+- **Estado**: vigente
+
+## D-27: `tickets_by_severity_date` para la consulta 3
+
+- **Fecha**: 2026-12-12
+- **Contexto**: La consulta 3 pide la evolución de los tickets críticos y la tasa de SLA breach por día en los últimos 30 días, sin nombrar una org. `tickets_by_org_date` tiene `org_id` en la partition key, así que responderla desde ahí necesitaría `ALLOW FILTERING` o leer las 80 partitions y sumar en el cliente.
+- **Decisión**: Un mart más, `tickets_by_severity_date`, con una row por `(severity, ticket_date)` sumando todas las orgs, calculado desde los tickets (no desde `tickets_by_org_date`, para que `avg_csat` sea el promedio de los tickets y no de los promedios por org). `orgs` cuenta cuántas orgs abrieron tickets ese día. La consulta ([`q3_critical_tickets_30d.cql`](src/serving/cql/queries/q3_critical_tickets_30d.cql)) fija `severity` y filtra el rango de 30 días. `tickets_by_org_date` queda para la vista por org ([`q_tickets_by_org.cql`](src/serving/cql/queries/q_tickets_by_org.cql)).
+- **Alternativas descartadas**: Consulta 3 por org (con 56 tickets críticos en todo el dataset, casi todas las orgs darían 0 o 1 row). `GROUP BY` en CQL sobre `tickets_by_org_date` (Cassandra solo agrupa por la primary key en orden, y la tasa de breach es un cociente de sumas). Partition por día (los 30 días serían 30 consultas).
+- **Consecuencias**: Son 4 partitions, una por severidad, de como mucho un row por día. Con años de datos la partition crecería sin límite; ahí convendría partir por `(severity, mes)`.
+- **Estado**: vigente
+
+## D-28: Primary keys de revenue, tickets y GenAI en Cassandra
+
+- **Fecha**: 2026-12-12
+- **Contexto**: Las consultas 4 y 5 son de una org en un rango (de meses o de días); la 3, de una severidad en un rango de días (D-27).
+- **Decisión**: Mismo criterio que D-06, con la fecha como clustering descendente:
+
+  | Tabla | Primary key | Clustering order |
+  | :--- | :--- | :--- |
+  | `revenue_by_org_month` | `((org_id), month)` | `month DESC` |
+  | `tickets_by_org_date` | `((org_id), ticket_date, severity)` | `ticket_date DESC, severity ASC` |
+  | `tickets_by_severity_date` | `((severity), ticket_date)` | `ticket_date DESC` |
+  | `genai_tokens_by_org_date` | `((org_id), usage_date)` | `usage_date DESC` |
+
+- **Alternativas descartadas**: `(org_id, month)` como partition en revenue (un rango de meses leería varias partitions). `severity` como partition en `tickets_by_org_date` (la vista por org necesitaría `ALLOW FILTERING`).
+- **Consecuencias**: Cada consulta lee una partition, ya ordenada. Las partitions son chicas con el dataset del repo: 3 meses por org en revenue y como mucho 60 días en las demás.
 - **Estado**: vigente
 
 ## Decisiones abiertas

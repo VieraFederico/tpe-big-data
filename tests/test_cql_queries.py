@@ -14,10 +14,18 @@ QUERY_DIR = SCHEMA_DIR.parent / "queries"
 EXPECTED_PARAMS = {
     "q1_daily_usage_by_range": {"org_id", "from_date", "to_date"},
     "q2_top_services_14d": {"org_id", "as_of_date", "n"},
+    "q3_critical_tickets_30d": {"severity", "since_date", "to_date"},
+    "q4_revenue_by_month": {"org_id", "from_month", "to_month"},
+    "q5_genai_tokens_by_day": {"org_id", "from_date", "to_date"},
     "q_cost_anomalies_by_org": {"org_id", "from_date", "to_date"},
+    "q_tickets_by_org": {"org_id", "from_date", "to_date"},
     "count_org_daily_usage_by_service": {"org_id"},
     "count_top_services_by_org_14d": {"org_id", "as_of_date"},
     "count_cost_anomaly_mart": {"org_id"},
+    "count_revenue_by_org_month": {"org_id"},
+    "count_tickets_by_org_date": {"org_id"},
+    "count_tickets_by_severity_date": {"severity"},
+    "count_genai_tokens_by_org_date": {"org_id"},
 }
 
 _PARAM_RE = re.compile(r"%\((\w+)\)s")

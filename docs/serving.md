@@ -1,6 +1,6 @@
 # Serving: Cassandra y AstraDB
 
-El step `serving` publica los tres marts de Gold en el keyspace `cloud_analytics`, en una Cassandra local (Docker) o en AstraDB, para que FinOps los consulte con baja latencia. Cada mart va a una tabla con su mismo nombre y sus mismas columnas. Las consultas son archivos `.cql` con parámetros que se corren con `./infra/run.sh query` y dejan evidencia en `.txt` y `.csv`.
+El step `serving` publica los siete marts de Gold en el keyspace `cloud_analytics`, en una Cassandra local (Docker) o en AstraDB, para que FinOps, Soporte y Producto los consulten con baja latencia. Cada mart va a una tabla con su mismo nombre y sus mismas columnas. Las consultas son archivos `.cql` con parámetros que se corren con `./infra/run.sh query` y dejan evidencia en `.txt` y `.csv`.
 
 | Qué | Dónde |
 | :--- | :--- |
@@ -21,12 +21,21 @@ En Cassandra la tabla se arma a partir de la consulta que tiene que responder, n
 | `org_daily_usage_by_service` | Consulta 1: uso y cost diario por service de una org en un rango de fechas | `org_id` | `usage_date DESC, service ASC` |
 | `top_services_by_org_14d` | Consulta 2: top-N de services por cost de los últimos 14 días de una org a una fecha de corte | `(org_id, as_of_date)` | `rank ASC` |
 | `cost_anomaly_mart` | Días con cost anómalo de una org en un rango de fechas | `org_id` | `usage_date DESC, service ASC` |
+| `tickets_by_severity_date` | Consulta 3: tickets de una severidad y tasa de SLA breach por día en los últimos 30 días | `severity` | `ticket_date DESC` |
+| `revenue_by_org_month` | Consulta 4: revenue mensual de una org con créditos e impuestos, en USD | `org_id` | `month DESC` |
+| `genai_tokens_by_org_date` | Consulta 5: tokens GenAI y costo por día de una org en un rango de fechas | `org_id` | `usage_date DESC` |
+| `tickets_by_org_date` | Tickets de una org por día y severidad en un rango de fechas | `org_id` | `ticket_date DESC, severity ASC` |
 
 - **`org_daily_usage_by_service`.** La consulta 1 siempre es de una org, así que `org_id` es la partition key: la carga se reparte entre las 80 orgs y la consulta lee una partition. `usage_date` como primera clustering column permite el rango `usage_date >= from AND usage_date <= to` sobre datos ya ordenados, y el orden descendente devuelve primero los días más recientes. `service` completa la key (hay una row por org, día y service) y ordena los services de cada día. Con el dataset del repo una partition tiene como mucho 60 días × 6 services = 360 rows.
 - **`top_services_by_org_14d`.** La consulta 2 siempre fija la org y la fecha de corte, así que las dos van en la partition key: cada consulta lee una partition de como mucho 6 rows (un service por row). `rank` es la clustering column en orden ascendente, así que `LIMIT n` devuelve directamente el top-N sin ordenar nada en el cliente. `service` no hace falta en la key porque `rank` ya es único dentro de cada `(org_id, as_of_date)` (sale de un `row_number()`, ver `DECISIONS.md`, D-02).
 - **`cost_anomaly_mart`.** Tiene la misma key que el mart diario, del que sale: una partition por org con los días más recientes primero. La columna de fecha es `usage_date`, no `date` como en la tabla de claves del informe (`DECISIONS.md`, D-03).
 
-Las decisiones están en [`DECISIONS.md`](../DECISIONS.md), D-06 a D-09.
+- **`tickets_by_severity_date`.** La consulta 3 no nombra una org: pide la evolución de los tickets críticos de todo el proveedor. Por eso la partition es la severidad y no la org, y el mart ya viene sumado por día (D-27). Con `org_id` en la partition habría que leer las 80 partitions y sumar en el cliente. La fecha como clustering descendente da el rango de 30 días ordenado.
+- **`revenue_by_org_month`.** La consulta 4 es de una org en un rango de meses: `org_id` como partition y `month` como clustering descendente, igual que el mart diario pero con un mes por row. Los importes ya vienen en USD desde Gold, así que la consulta no calcula nada (D-26).
+- **`genai_tokens_by_org_date`.** La consulta 5 es de una org en un rango de días, como la 1, pero con una sola row por día: los eventos de `genai` ya vienen sumados y no hace falta `service` en la key.
+- **`tickets_by_org_date`.** Es el mart de Soporte con el grain de la consigna, para ver los tickets de una org; tiene la misma forma que el mart diario, con `severity` en lugar de `service`.
+
+Las decisiones están en [`DECISIONS.md`](../DECISIONS.md), D-06 a D-09 y D-26 a D-28.
 
 ## Cómo se carga
 
@@ -87,30 +96,44 @@ Con `SERVING_TARGET=astra` en `config/.env` y el keyspace creado, desde la raíz
 ./infra/run.sh shell
 python -m src.serving.evidence_params      # adentro del contenedor; después, exit
 
-# 4. Consultas 1 y 2 con esos parámetros, guardando la evidencia
+# 4. Consultas 1 a 5 con esos parámetros, guardando la evidencia
 ./infra/run.sh query src/serving/cql/queries/q1_daily_usage_by_range.cql \
   -p org_id=<org_id> -p from_date=2025-08-18 -p to_date=2025-08-31 \
-  --evidence-dir evidence/entrega-2/queries
+  --evidence-dir evidence/local/queries
 ./infra/run.sh query src/serving/cql/queries/q2_top_services_14d.cql \
   -p org_id=<org_id> -p as_of_date=2025-08-31 -p n:int=5 \
-  --evidence-dir evidence/entrega-2/queries
+  --evidence-dir evidence/local/queries
+./infra/run.sh query src/serving/cql/queries/q3_critical_tickets_30d.cql \
+  -p severity=critical -p since_date=2025-08-02 -p to_date=2025-08-31 \
+  --evidence-dir evidence/local/queries
+./infra/run.sh query src/serving/cql/queries/q4_revenue_by_month.cql \
+  -p org_id=<org_id> -p from_month=2025-06-01 -p to_month=2025-08-01 \
+  --evidence-dir evidence/local/queries
+./infra/run.sh query src/serving/cql/queries/q5_genai_tokens_by_day.cql \
+  -p org_id=<org_id> -p from_date=2025-08-18 -p to_date=2025-08-31 \
+  --evidence-dir evidence/local/queries
 ```
+
+`./infra/run.sh queries` hace el paso 3 y el 4 de una vez.
 
 En PowerShell los mismos comandos van con `.\infra\run.ps1`.
 
-Después del paso 2, revisar en `evidence/logs/pipeline_<run_id>.log` las tres líneas `Carga <tabla>: N filas escritas, 0 fallidas` y comparar cada N con `_manifests/gold.json`.
+Después del paso 2, revisar en `evidence/logs/pipeline_<run_id>.log` las siete líneas `Carga <tabla>: N filas escritas, 0 fallidas` y comparar cada N con `_manifests/gold.json`.
 
 ### Parámetros de la evidencia
 
 `python -m src.serving.evidence_params` imprime un JSON con los parámetros, por ejemplo:
 
 ```json
-{"org_id": "org_xxxxxxxx", "from_date": "2025-08-18", "to_date": "2025-08-31", "as_of_date": "2025-08-31", "n": 5}
+{"org_id": "org_xxxxxxxx", "from_date": "2025-08-18", "to_date": "2025-08-31", "as_of_date": "2025-08-31", "n": 5,
+ "severity": "critical", "since_date": "2025-08-02", "from_month": "2025-06-01", "to_month": "2025-08-01"}
 ```
 
-- La fecha de corte es 2025-08-31, el último día del dataset: es `as_of_date` de la consulta 2 y `to_date` de la consulta 1.
-- `from_date` es 2025-08-18, así el rango de la consulta 1 son los mismos 14 días que la ventana del top.
-- `org_id` es la org con mayor suma de `cost_14d_usd` en `top_services_by_org_14d` para 2025-08-31; si dos empatan, la de `org_id` menor. Así las dos consultas muestran la org que más gasta y devuelven rows seguro.
+- La fecha de corte es 2025-08-31, el último día del dataset: es `as_of_date` de la consulta 2 y `to_date` de las consultas 1, 3 y 5.
+- `from_date` es 2025-08-18, así el rango de las consultas 1 y 5 son los mismos 14 días que la ventana del top.
+- `since_date` es 2025-08-02: los 30 días de la consulta 3, con `severity` `critical`.
+- `from_month` y `to_month` son 2025-06-01 y 2025-08-01: los tres meses de facturación de la consulta 4.
+- `org_id` es la org con mayor suma de `cost_14d_usd` en `top_services_by_org_14d` para 2025-08-31; si dos empatan, la de `org_id` menor. Así las consultas por org muestran la que más gasta y devuelven rows seguro.
 - `n` es 5.
 
 Las fechas salen como texto ISO, listas para pasar con `-p`. Si Gold no tiene rows de `top_services_by_org_14d` para 2025-08-31, el comando termina con código 1 y un mensaje que pide correr el pipeline hasta `gold`. El JSON va solo a stdout; los logs van a stderr.
@@ -129,10 +152,16 @@ Todas usan parámetros con nombre (`%(org_id)s`) y fijan la partition key comple
 | :--- | :--- | :--- |
 | `q1_daily_usage_by_range.cql` | `org_id`, `from_date`, `to_date` | `usage_date`, `service`, `daily_cost_usd`, `requests`, `cpu_hours`, `storage_gb_hours`, `genai_tokens`, `carbon_kg` de la org con `from_date <= usage_date <= to_date`, por `usage_date` descendente y `service` ascendente. |
 | `q2_top_services_14d.cql` | `org_id`, `as_of_date`, `n` (int) | Hasta `n` rows con `rank`, `service`, `cost_14d_usd`, `requests_14d`, `window_start_date`, por `rank` ascendente. |
+| `q3_critical_tickets_30d.cql` | `severity`, `since_date`, `to_date` | `ticket_date`, `tickets`, `sla_breached_tickets`, `sla_breach_rate`, `open_tickets`, `avg_csat`, `orgs` de la severidad con `since_date <= ticket_date <= to_date`, por `ticket_date` descendente. |
+| `q4_revenue_by_month.cql` | `org_id`, `from_month`, `to_month` | `month`, `currency`, `exchange_rate_to_usd`, `subtotal_usd`, `credits_usd`, `taxes_usd`, `revenue_usd`, `invoice_count`, `fx_flagged_invoices` de la org entre esos meses (primer día del mes), por `month` descendente. |
+| `q5_genai_tokens_by_day.cql` | `org_id`, `from_date`, `to_date` | `usage_date`, `genai_tokens`, `genai_cost_usd`, `cost_per_1k_tokens_usd`, `genai_events`, `token_events` de la org en el rango, por `usage_date` descendente. |
 | `q_cost_anomalies_by_org.cql` | `org_id`, `from_date`, `to_date` | `usage_date`, `service`, `daily_cost_usd`, `threshold_usd`, `anomaly_score` de las anomalías de la org en el rango, mismo orden que la consulta 1. |
+| `q_tickets_by_org.cql` | `org_id`, `from_date`, `to_date` | `ticket_date`, `severity`, `tickets`, `sla_breached_tickets`, `sla_breach_rate`, `avg_csat` de la org en el rango, por `ticket_date` descendente y `severity` ascendente. |
 | `count_org_daily_usage_by_service.cql` | `org_id` | Una row con `row_count`: rows de la org. |
 | `count_top_services_by_org_14d.cql` | `org_id`, `as_of_date` | Una row con `row_count`: rows de la org a esa fecha de corte. |
 | `count_cost_anomaly_mart.cql` | `org_id` | Una row con `row_count`: anomalías de la org. |
+| `count_revenue_by_org_month.cql`, `count_tickets_by_org_date.cql`, `count_genai_tokens_by_org_date.cql` | `org_id` | Una row con `row_count`: rows de la org. |
+| `count_tickets_by_severity_date.cql` | `severity` | Una row con `row_count`: días con tickets de esa severidad. |
 
 La consulta de anomalías se corre igual que la 1, con los mismos parámetros. Una org sin anomalías en el rango devuelve 0 rows.
 
@@ -205,7 +234,6 @@ La consulta 2 devuelve, de `rank` 1 a 5: `genai`, `compute`, `analytics`, `stora
 - **Solo consultas por partition.** Cada tabla responde su consulta y nada más: por ejemplo, no se puede pedir el top de todas las fechas de una org ni las anomalías de un día para todas las orgs sin `ALLOW FILTERING`. Una consulta nueva de ese tipo necesita su propia tabla.
 - **Ventanas cortas al principio.** En las primeras fechas de corte la ventana de 14 días tiene menos días con datos; `window_start_date` lo muestra (ver el [diccionario de datos](diccionario-datos.md#goldtop_services_by_org_14d)).
 - **Tamaño de partition.** La partition de una org en `org_daily_usage_by_service` crece con los días. Con dos meses son 360 rows como mucho; con años de datos convendría partir por org y mes.
-- Las consultas 3 a 5 del informe y sus tablas todavía no están.
 
 ## Tests
 
@@ -216,7 +244,7 @@ Sin Cassandra (corren siempre con `./infra/run.sh test`):
 - [`tests/test_serving_gate.py`](../tests/test_serving_gate.py): el gate no abre la sesión sin `gold.json` o con un `status` que no es `ok`.
 - [`tests/test_evidence_params.py`](../tests/test_evidence_params.py): elección de la org, desempate y código 1 sin datos.
 
-Con Cassandra local (marker `integration`): [`tests/test_serving_integration.py`](../tests/test_serving_integration.py) prueba el writer y [`tests/test_serving_queries_integration.py`](../tests/test_serving_queries_integration.py) publica un Gold de prueba con el step `serving` y corre cada consulta con el mismo código que el CLI: carga completa, recarga sin duplicados, consultas 1 y 2 y anomalías. Para correrlos:
+Con Cassandra local (marker `integration`): [`tests/test_serving_integration.py`](../tests/test_serving_integration.py) prueba el writer y [`tests/test_serving_queries_integration.py`](../tests/test_serving_queries_integration.py) publica un Gold de prueba con el step `serving` y corre cada consulta con el mismo código que el CLI: carga completa, recarga sin duplicados, consultas 1 a 5, anomalías y tickets por org. Para correrlos:
 
 ```bash
 docker compose -f infra/docker-compose.yml --profile local up -d --wait cassandra
@@ -224,7 +252,7 @@ docker compose -f infra/docker-compose.yml --profile local up -d --wait cassandr
 ./infra/run.sh test                       # toda la suite
 ```
 
-Sin Cassandra se saltean. Siempre van contra la Cassandra local, en el keyspace `tpe_integration_tests`, aunque `config/.env` diga `SERVING_TARGET=astra`: no tocan `cloud_analytics` ni Astra. Al empezar, `test_serving_queries_integration.py` borra las tres tablas de ese keyspace para que se creen de nuevo desde los DDL actuales, y cada test usa partitions propias, así que el orden no importa.
+Sin Cassandra se saltean. Siempre van contra la Cassandra local, en el keyspace `tpe_integration_tests`, aunque `config/.env` diga `SERVING_TARGET=astra`: no tocan `cloud_analytics` ni Astra. Al empezar, `test_serving_queries_integration.py` borra todas las tablas de ese keyspace para que se creen de nuevo desde los DDL actuales, y cada test usa partitions propias, así que el orden no importa.
 
 ## Cambiar una tabla o agregar una consulta
 
@@ -233,4 +261,4 @@ Sin Cassandra se saltean. Siempre van contra la Cassandra local, en el keyspace 
 - Un archivo de consulta tiene una sola sentencia, comentarios `--` en español al principio (qué responde, qué partition lee y una línea de uso) y parámetros solo como `%(nombre)s`. El texto entero, comentarios incluidos, pasa por el formateo con `%` del driver: un `%` suelto en cualquier lado rompe la consulta y un `%(nombre)s` en un comentario también se reemplaza. Los comentarios llegan a Cassandra y aparecen en la evidencia.
 - Al agregar o renombrar una consulta o un parámetro, actualizar `EXPECTED_PARAMS` en `tests/test_cql_queries.py`.
 - Al agregar un mart, sumar sus rows de prueba a `LOAD_GOLD` y `QUERY_GOLD` en `tests/test_serving_queries_integration.py`, porque `serving` lee todos los marts.
-- Cada tabla necesita también su `queries/count_<tabla>.cql`, que cuenta una partition: el chequeo de idempotencia ([`src/evidence/idempotence.py`](../src/evidence/idempotence.py)) lo corre para cada partition del mart en Gold, sin escanear la tabla. Toma `org_id` como partition key; si la tabla tiene otra, agregarla en `SERVING_PARTITION_COLUMNS` (como `top_services_by_org_14d`, que usa `(org_id, as_of_date)` y solo cuenta el 2025-08-31).
+- Cada tabla necesita también su `queries/count_<tabla>.cql`, que cuenta una partition: el chequeo de idempotencia ([`src/evidence/idempotence.py`](../src/evidence/idempotence.py)) lo corre para cada partition del mart en Gold, sin escanear la tabla. Toma `org_id` como partition key; si la tabla tiene otra, agregarla en `SERVING_PARTITION_COLUMNS` (como `top_services_by_org_14d`, que usa `(org_id, as_of_date)` y solo cuenta el 2025-08-31, o `tickets_by_severity_date`, que usa `severity`).

@@ -10,6 +10,7 @@ Todo lo de esta carpeta sale de una sola corrida de `./infra/run.sh evidence` co
 | `run_id` | `20261213T004118Z-8014c7`, el de la segunda corrida (la del chequeo de idempotencia), que es el estado del lake que describen los archivos. La primera corrida fue `20261213T003520Z-cd6e2d`. |
 | Destino del serving | `astra` (keyspace `cloud_analytics`) |
 | Duración | 14 minutos (de 00:35:19 a 00:49:24 UTC, medido con `time`) |
+| Quickstart reproducido por | Patrick Torlaschi, el 2026-12-12, desde un clon limpio |
 | Gate de reconciliation | Pasan los 57 checks ([`reconciliation.csv`](quality/reconciliation.csv)). |
 | Idempotencia | Los 40 conteos del lake y de Cassandra son iguales antes y después ([`idempotencia.md`](idempotencia.md)). |
 | MapReduce | 11050 rows en las dos versiones del mart diario y diferencia 0 en todas las métricas ([`mapreduce_check.txt`](analytics/mapreduce_check.txt)). |
